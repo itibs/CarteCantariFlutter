@@ -17,11 +17,14 @@ final COLOR_DARK_FAVORITE = Colors.yellow[700];
 
 const PREFS_APP_THEME_KEY = "appTheme";
 const PREFS_SETTINGS_SHOW_KEY_SIGNATURES = "settingsShowKeySignatures";
+const PREFS_SETTINGS_SHOW_PLAY_HISTORY = "settingsShowPlayHistory";
+const PREFS_PLAY_HISTORY_MENU_UNLOCKED = "playHistoryTitleUnlock";
 const PREFS_PRIORITIZE_MUSIC_SHEETS = "prioritizeMusicSheets";
 const PREFS_TEXT_SIZE_KEY = "textSize";
 const PREFS_ALLOW_JUBILATE = "allowJubilate";
 const PREFS_ALLOW_COR = "allowCor";
 const PREFS_UPDATE_VERSION = "updateVersion";
+const PREFS_LAST_SYNC_TIMESTAMP = "lastSyncTimestamp";
 
 // Auth: the app persists the signed-in account itself so a cold start with no
 // internet still shows the user as logged in.
@@ -45,7 +48,7 @@ const PREFS_ANON_ALLOW_COR = "anonAllowCor";
 const PREFS_ANON_FAVORITES = "anonFavorites";
 const PREFS_ANON_CUSTOM_LISTS = "anonCustomLists";
 
-const LATEST_UPDATE_VERSION = 3;
+const LATEST_UPDATE_VERSION = 4;
 
 const HOSTNAME = "185.177.59.158";
 //const HOSTNAME = "localhost:5001";

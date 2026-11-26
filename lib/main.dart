@@ -3,6 +3,7 @@ import 'package:ccc_flutter/blocs/settings/allow_cor_music_sheets/allow_cor_musi
 import 'package:ccc_flutter/blocs/settings/allow_jubilate_music_sheets/allow_jubilate_music_sheets.dart';
 
 import 'blocs/settings/show_key_signatures/show_key_signatures.dart';
+import 'blocs/settings/show_play_history/show_play_history.dart';
 import 'services/pitch_sound_service.dart';
 import 'services/sync_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -25,6 +26,7 @@ void main() {
   // the SyncService can refresh them when remote account data is applied.
   final themeBloc = ThemeBloc();
   final showKeySignaturesCubit = ShowKeySignaturesCubit();
+  final showPlayHistoryCubit = ShowPlayHistoryCubit();
   final allowJubilateCubit = AllowJubilateMusicSheetsCubit();
   final allowCorCubit = AllowCorMusicSheetsCubit();
   final authCubit = AuthCubit();
@@ -40,6 +42,7 @@ void main() {
   runApp(MyApp(
     themeBloc: themeBloc,
     showKeySignaturesCubit: showKeySignaturesCubit,
+    showPlayHistoryCubit: showPlayHistoryCubit,
     allowJubilateCubit: allowJubilateCubit,
     allowCorCubit: allowCorCubit,
     authCubit: authCubit,
@@ -49,6 +52,7 @@ void main() {
 class MyApp extends StatelessWidget {
   final ThemeBloc themeBloc;
   final ShowKeySignaturesCubit showKeySignaturesCubit;
+  final ShowPlayHistoryCubit showPlayHistoryCubit;
   final AllowJubilateMusicSheetsCubit allowJubilateCubit;
   final AllowCorMusicSheetsCubit allowCorCubit;
   final AuthCubit authCubit;
@@ -57,6 +61,7 @@ class MyApp extends StatelessWidget {
     Key? key,
     required this.themeBloc,
     required this.showKeySignaturesCubit,
+    required this.showPlayHistoryCubit,
     required this.allowJubilateCubit,
     required this.allowCorCubit,
     required this.authCubit,
@@ -68,6 +73,7 @@ class MyApp extends StatelessWidget {
         providers: [
           BlocProvider.value(value: themeBloc),
           BlocProvider.value(value: showKeySignaturesCubit),
+          BlocProvider.value(value: showPlayHistoryCubit),
           BlocProvider.value(value: allowJubilateCubit),
           BlocProvider.value(value: allowCorCubit),
           BlocProvider.value(value: authCubit),
