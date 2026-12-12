@@ -1,6 +1,5 @@
 import 'package:ccc_flutter/blocs/settings/show_play_history/show_play_history.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
-import 'package:ccc_flutter/play_history.dart';
 import 'package:ccc_flutter/widgets/common/play_frequency_sparkline.dart';
 import 'package:ccc_flutter/widgets/common/play_history_list_subtitle.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
@@ -71,12 +70,55 @@ void main() {
     ));
 
     expect(find.text('Recentă'), findsOneWidget);
-    expect(
-      find.text(formatLastSungAbsolute(DateTime(2026, 9, 5))),
-      findsOneWidget,
-    );
+    expect(find.text('5 sep'), findsOneWidget);
+    expect(find.text("'26"), findsOneWidget);
     expect(find.text('Necântată'), findsNothing);
     expect(find.byType(PlayHistoryListSubtitle), findsOneWidget);
     expect(find.byType(PlayFrequencySparkline), findsOneWidget);
+
+    final titleRect = tester.getRect(find.text('Recentă'));
+    final dayRect = tester.getRect(find.text('5 sep'));
+    final yearRect = tester.getRect(find.text("'26"));
+    final sparkRect = tester.getRect(find.byType(PlayFrequencySparkline));
+    final badgeSize = tester.getSize(find.byType(PlayHistoryListSubtitle));
+
+    expect(dayRect.top, lessThan(titleRect.bottom));
+    expect(yearRect.top, greaterThan(dayRect.top));
+    expect(badgeSize.width, PlayHistoryListSubtitle.badgeExtent);
+    expect(badgeSize.height, badgeSize.width);
+    expect(tester.getSize(find.byType(InkWell).at(0)).height, badgeSize.height);
+    expect(tester.getSize(find.byType(InkWell).at(1)).height, badgeSize.height);
+    expect(sparkRect.top, greaterThan(yearRect.top));
+    expect(sparkRect.left, lessThan(dayRect.left));
+  });
+
+  testWidgets('keeps a long title beside the compact date on a phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const title = 'Mărețul har al Domnului Isus Hristos';
+    await tester.pumpWidget(wrap(
+      SongList(
+        songs: [
+          song(
+            title: title,
+            playDates: ['2026-09-05'],
+            lastSung: '2026-09-05',
+          ),
+        ],
+        onTap: (_) async {},
+      ),
+      showPlayHistory: true,
+    ));
+
+    final titleRect = tester.getRect(find.text(title));
+    final dayRect = tester.getRect(find.text('5 sep'));
+    expect(dayRect.center.dy, greaterThan(titleRect.top));
+    expect(dayRect.center.dy, lessThan(titleRect.bottom));
+    expect(titleRect.right, greaterThan(390 - 16 - 108));
+    expect(tester.getSize(find.byType(PlayHistoryListSubtitle)).width, lessThan(56));
   });
 }

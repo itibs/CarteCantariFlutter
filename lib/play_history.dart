@@ -73,6 +73,16 @@ String formatLastSungAbsolute(DateTime lastSung) {
   return '${lastSung.day} ${_shortMonth(lastSung.month)} ${lastSung.year}';
 }
 
+/// Day and short month for the compact list badge, e.g. "30 iul".
+String formatLastSungDayMonth(DateTime lastSung) {
+  return '${lastSung.day} ${_shortMonth(lastSung.month)}';
+}
+
+/// Short year for the compact list badge, e.g. "'26".
+String formatLastSungYearShort(DateTime lastSung) {
+  return "'${(lastSung.year % 100).toString().padLeft(2, '0')}";
+}
+
 String playCountLabel(int count) {
   if (count <= 0) return 'Nu apare în istoric';
   if (count == 1) return 'Cântată o dată';
