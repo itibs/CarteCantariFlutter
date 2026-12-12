@@ -221,7 +221,7 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
                     Padding(
                       padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                       child: Text(
-                        "Dacă faceți pin la o listă, aceasta va apărea în dropdown-ul de pe ecranul principal de unde selectați cartea",
+                        "Dacă faci pin la o listă, aceasta va apărea în dropdown-ul de pe ecranul principal de unde selectezi cartea",
                         style: TextStyle(
                           fontSize: 14,
                           color: Theme.of(context).hintColor,

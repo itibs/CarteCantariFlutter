@@ -171,12 +171,10 @@ class BookService {
   Future<void> addSongToList(String listId, SongSummary song) async {
     await _ensureCustomListsLoaded();
     final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    if (list.isEmpty || list.first.songIds.contains(song.id)) {
       return;
     }
-    if (!list.first.songIds.contains(song.id)) {
-      list.first.songIds.add(song.id);
-    }
+    list.first.songIds.add(song.id);
     await _persistCustomLists();
   }
 

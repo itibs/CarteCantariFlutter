@@ -113,18 +113,24 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
               ),
             ),
             ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12),
               leading: Icon(Icons.add),
               title: Text(
                 "Listă nouă",
-                style: TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 17),
               ),
               onTap: _createListAndAdd,
             ),
             ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12),
               leading: Icon(Icons.settings),
               title: Text(
                 "Configurează liste",
-                style: TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 17),
               ),
               onTap: _configureLists,
             ),
