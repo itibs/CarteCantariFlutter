@@ -131,6 +131,16 @@ void main() {
       expect(make(number: 5).bookAndNum, 'CC 5');
       expect(make(number: null).bookAndNum, 'CC ');
     });
+
+    test('listDisplayName matches the song list row', () {
+      expect(make(number: 5, title: 'Domnul e bun').listDisplayName,
+          'CC 5 Domnul e bun');
+      expect(
+          make(number: 12, title: 'Aleluia', book: 'Cor').listDisplayName,
+          'Cor 12 Aleluia');
+      expect(make(number: null, title: 'Fără număr').listDisplayName,
+          'CC  Fără număr');
+    });
   });
 
   group('ordering and equality', () {

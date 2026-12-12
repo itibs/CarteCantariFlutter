@@ -104,6 +104,10 @@ class SongSummary implements Comparable<SongSummary> {
     return bookId + " " + (number != null ? number.toString() : "");
   }
 
+  /// Text of a song-list row: book id and number, then the title.
+  /// Same concatenation the list rows use (`bookAndNum`, a space, title).
+  String get listDisplayName => bookAndNum + " " + title;
+
   @override
   int compareTo(SongSummary other) {
     if (this.number != null && other.number != null && this.number != other.number) {
