@@ -281,13 +281,10 @@ class _SongScreenState extends State<SongScreen> {
                                 : Container(),
                             Expanded(
                               child: AppScrollbar(
-                                builder: (context, controller) =>
-                                    SingleChildScrollView(
-                                  controller: controller,
-                                  child: SongBody(
-                                    song: widget.song,
-                                    textSize: _textSize * k - (k - 1) * 20.0,
-                                  ),
+                                builder: (context, controller) => SongBody(
+                                  song: widget.song,
+                                  textSize: _textSize * k - (k - 1) * 20.0,
+                                  scrollController: controller,
                                 ),
                               ),
                             ),
