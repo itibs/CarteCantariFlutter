@@ -5,6 +5,7 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
+import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
@@ -162,9 +163,27 @@ class _SongScreenState extends State<SongScreen> {
                     showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
-                      builder: (context) => SaveToListSheet(
+                      showDragHandle: true,
+                      builder: (_) => SaveToListSheet(
                         song: widget.song,
                         bookService: widget.bookService,
+                        onConfigureLists: () async {
+                          final songs = await widget.bookService.allSongs;
+                          if (!context.mounted) {
+                            return;
+                          }
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => CustomListsScreen(
+                                songs: songs,
+                                bookService: widget.bookService,
+                                setFavorite: widget.setFavorite,
+                                showHomeButton: false,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     );
                   },

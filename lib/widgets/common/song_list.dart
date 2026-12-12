@@ -14,10 +14,10 @@ class SongList extends StatelessWidget {
   final List<SongSummary> songs;
   final Future<void> Function(SongSummary) onTap;
 
-  /// When set, rows can be swiped away (end-to-start) to remove them.
-  final void Function(SongSummary)? onDismiss;
+  /// When set, each row shows a trash button on the right to remove the song.
+  final void Function(SongSummary)? onRemove;
 
-  SongList({required this.songs, required this.onTap, this.onDismiss});
+  SongList({required this.songs, required this.onTap, this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -30,33 +30,18 @@ class SongList extends StatelessWidget {
           final singleLine =
               constraints.maxWidth >= _kSingleLineHistoryMinWidth;
           return ListView.builder(
-          controller: controller,
-          padding: EdgeInsets.zero,
-          itemCount: songs.length,
-          itemBuilder: (context, i) {
-            final index = i;
-            final row = _buildRow(
-              songs[index],
-              isDark,
-              showPlayHistory,
-              singleLine: singleLine,
-            );
-            if (onDismiss == null) {
-              return row;
-            }
-            return Dismissible(
-              key: ValueKey(songs[index].id),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                color: Colors.red,
-                alignment: Alignment.centerRight,
-                padding: EdgeInsets.only(right: 20),
-                child: Icon(Icons.delete, color: Colors.white),
-              ),
-              onDismissed: (_) => onDismiss!(songs[index]),
-              child: row,
-            );
-          });
+            controller: controller,
+            padding: EdgeInsets.zero,
+            itemCount: songs.length,
+            itemBuilder: (context, i) {
+              return _buildRow(
+                songs[i],
+                isDark,
+                showPlayHistory,
+                singleLine: singleLine,
+              );
+            },
+          );
         },
       ),
     );
@@ -92,9 +77,25 @@ class SongList extends StatelessWidget {
       softWrap: false,
     ));
 
-    final history = showPlayHistory && song.lastSungDate != null
+    final history = showPlayHistory &&
+            song.lastSungDate != null &&
+            onRemove == null
         ? PlayHistoryListSubtitle(song: song, singleLine: singleLine)
         : null;
+
+    final removeButton = onRemove == null
+        ? null
+        : IconButton(
+            icon: Icon(Icons.delete_outline),
+            tooltip: "Scoate din listă",
+            onPressed: () => onRemove!(song),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: BoxConstraints(
+              minWidth: PlayHistoryListSubtitle.badgeExtent,
+              minHeight: PlayHistoryListSubtitle.badgeExtent,
+            ),
+          );
 
     return InkWell(
       onTap: () async {
@@ -109,6 +110,7 @@ class SongList extends StatelessWidget {
               txtNum,
               txtTitle,
               if (history != null) history,
+              if (removeButton != null) removeButton,
             ],
           ),
         ),

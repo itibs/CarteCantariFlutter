@@ -14,11 +14,16 @@ class CustomListsScreen extends StatefulWidget {
   final BookService bookService;
   final Function(SongSummary, bool) setFavorite;
 
+  /// When false, opening a list hides the home button, so back returns
+  /// to the screen that opened the lists (for example a song).
+  final bool showHomeButton;
+
   CustomListsScreen({
     Key? key,
     required this.songs,
     required this.bookService,
     required this.setFavorite,
+    this.showHomeButton = true,
   }) : super(key: key);
 
   @override
@@ -160,6 +165,7 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
                 songs: widget.songs,
                 bookService: widget.bookService,
                 setFavorite: widget.setFavorite,
+                showHomeButton: widget.showHomeButton,
               ),
             )).then((_) => _loadLists());
       },
@@ -211,7 +217,19 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
                   ),
                 )
               : ListView(
-                  children: lists.map(_buildListTile).toList(),
+                  children: <Widget>[
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text(
+                        "Dacă faci pin la o listă, aceasta va apărea în dropdown-ul de pe ecranul principal de unde selectezi cartea",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).hintColor,
+                        ),
+                      ),
+                    ),
+                    ...lists.map(_buildListTile),
+                  ],
                 ),
       floatingActionButton: FloatingActionButton(
         onPressed: _createList,

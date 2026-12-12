@@ -1,0 +1,206 @@
+import 'package:ccc_flutter/models/book.dart';
+import 'package:ccc_flutter/models/book_package.dart';
+import 'package:ccc_flutter/models/custom_list.dart';
+import 'package:ccc_flutter/models/song.dart';
+import 'package:ccc_flutter/models/song_summary.dart';
+import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
+import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/mocks.dart';
+
+SongSummary summary(String book, int number, String title) => SongSummary(
+      bookId: book,
+      title: title,
+      number: number,
+      searchableTitle: '',
+    );
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late BookService service;
+
+  setUpAll(() {
+    registerFallbackValue(<String>{});
+    registerFallbackValue(<CustomList>[]);
+  });
+
+  setUp(() async {
+    final bookRepository = MockBookRepository();
+    final favoritesRepository = MockFavoritesRepository();
+    final customListsRepository = MockCustomListsRepository();
+
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+    when(() => favoritesRepository.storeFavorites(any()))
+        .thenAnswer((_) async {});
+    when(() => customListsRepository.getLists()).thenAnswer((_) async => [
+          CustomList(
+            id: '1',
+            name: 'Program duminică',
+            songIds: ['CC1', 'CC2'],
+            pinned: true,
+          ),
+          CustomList(id: '2', name: 'Repetiție', songIds: ['JJ1']),
+        ]);
+    when(() => customListsRepository.storeLists(any()))
+        .thenAnswer((_) async {});
+    when(() => bookRepository.getBookPackage(
+            forceResync: any(named: 'forceResync')))
+        .thenAnswer((_) => Stream.value(BookPackage(
+              books: [
+                Book(
+                  title: 'Cartea CC',
+                  id: 'CC',
+                  songSummaries: [
+                    summary('CC', 1, 'Alpha'),
+                    summary('CC', 2, 'Beta'),
+                  ],
+                ),
+                Book(
+                  title: 'Cartea JJ',
+                  id: 'JJ',
+                  songSummaries: [summary('JJ', 1, 'Gamma')],
+                ),
+              ],
+              songs: Future.value(<Song>{}),
+            )));
+
+    service = BookService(
+      bookRepository: bookRepository,
+      favoritesRepository: favoritesRepository,
+      customListsRepository: customListsRepository,
+    );
+    await service.getBookPackage().first;
+  });
+
+  Future<void> Function() noopConfigure() => () async {};
+
+  testWidgets('rows show the song count and not the songs themselves',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 1, 'Alpha'),
+          bookService: service,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Program duminică'), findsOneWidget);
+    expect(find.text('2 cântări'), findsOneWidget);
+    expect(find.text('1 cântare'), findsOneWidget);
+    expect(find.text('Configurează liste'), findsOneWidget);
+    expect(find.text('CC 1. Alpha'), findsNothing);
+    expect(find.byIcon(Icons.push_pin), findsNothing);
+  });
+
+  testWidgets('checkbox adds the song', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 9, 'Delta'),
+          bookService: service,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+
+    final lists = await service.getCustomLists();
+    expect(
+      lists.firstWhere((list) => list.id == '2').songIds,
+      ['JJ1', 'CC9'],
+    );
+  });
+
+  testWidgets('configure lists calls through to the lists screen',
+      (tester) async {
+    var opened = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 1, 'Alpha'),
+          bookService: service,
+          onConfigureLists: () async {
+            opened = true;
+          },
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Configurează liste'));
+    await tester.pumpAndSettle();
+
+    expect(opened, isTrue);
+  });
+
+  testWidgets('lists opened from a song hide the home button', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: CustomListsScreen(
+        songs: <Song>{},
+        bookService: service,
+        setFavorite: (_, __) {},
+        showHomeButton: false,
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.text('Listele mele'), findsOneWidget);
+    expect(find.byIcon(Icons.home), findsNothing);
+
+    await tester.tap(find.text('Program duminică'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byIcon(Icons.home), findsNothing);
+  });
+
+  testWidgets('opens in a modal bottom sheet without layout errors',
+      (tester) async {
+    tester.view.physicalSize = Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (context) => SaveToListSheet(
+                  song: summary('CC', 9, 'Delta'),
+                  bookService: service,
+                  onConfigureLists: noopConfigure(),
+                ),
+              );
+            },
+            child: Text('open'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Salvează în listă'), findsOneWidget);
+    await tester.tap(find.text('Program duminică'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

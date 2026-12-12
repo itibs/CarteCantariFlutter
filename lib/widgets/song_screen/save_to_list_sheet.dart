@@ -1,18 +1,24 @@
 import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:flutter/material.dart';
 
 /// Bottom sheet that lets the user add/remove the given song
 /// to/from their custom lists (and create a new list on the spot).
+///
+/// Pinning a list and browsing its songs happens on the lists screen,
+/// opened with [onConfigureLists].
 class SaveToListSheet extends StatefulWidget {
   final SongSummary song;
   final BookService bookService;
+  final Future<void> Function() onConfigureLists;
 
   SaveToListSheet({
     Key? key,
     required this.song,
     required this.bookService,
+    required this.onConfigureLists,
   }) : super(key: key);
 
   @override
@@ -45,8 +51,12 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
     setState(() {
       if (member) {
         _memberListIds.add(list.id);
+        if (!list.songIds.contains(widget.song.id)) {
+          list.songIds.add(widget.song.id);
+        }
       } else {
         _memberListIds.remove(list.id);
+        list.songIds.remove(widget.song.id);
       }
     });
     if (member) {
@@ -66,18 +76,34 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
     await _loadLists();
   }
 
+  Future<void> _configureLists() async {
+    await widget.onConfigureLists();
+    await _loadLists();
+  }
+
+  String _subtitle(CustomList list) {
+    final count = list.songIds.length;
+    if (count == 0) {
+      return "Listă goală";
+    }
+    return count == 1 ? "1 cântare" : "$count cântări";
+  }
+
   @override
   Widget build(BuildContext context) {
     final lists = _lists;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     return SafeArea(
-      child: SingleChildScrollView(
+      top: false,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              padding: EdgeInsets.fromLTRB(20, 15, 20, 5),
+              padding: EdgeInsets.fromLTRB(20, 4, 20, 5),
               child: Text(
                 "Salvează în listă",
                 style: TextStyle(
@@ -87,12 +113,26 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
               ),
             ),
             ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12),
               leading: Icon(Icons.add),
               title: Text(
                 "Listă nouă",
-                style: TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 17),
               ),
               onTap: _createListAndAdd,
+            ),
+            ListTile(
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              contentPadding: EdgeInsets.symmetric(horizontal: 12),
+              leading: Icon(Icons.settings),
+              title: Text(
+                "Configurează liste",
+                style: TextStyle(fontSize: 17),
+              ),
+              onTap: _configureLists,
             ),
             if (lists == null)
               Padding(
@@ -111,18 +151,34 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
                 ),
               )
             else
-              ...lists.map((list) => CheckboxListTile(
-                    title: Text(
-                      list.name,
-                      style: TextStyle(fontSize: 18),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    secondary: Icon(Icons.playlist_play),
-                    value: _memberListIds.contains(list.id),
-                    onChanged: (value) =>
-                        _toggleMembership(list, value ?? false),
-                  )),
-            SizedBox(height: 10),
+              Flexible(
+                child: AppScrollbar(
+                  builder: (context, controller) => ListView(
+                    controller: controller,
+                    shrinkWrap: true,
+                    children: lists
+                        .map((list) => CheckboxListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              contentPadding:
+                                  EdgeInsets.symmetric(horizontal: 12),
+                              controlAffinity: ListTileControlAffinity.trailing,
+                              secondary: Icon(Icons.playlist_play),
+                              title: Text(
+                                list.name,
+                                style: TextStyle(fontSize: 17),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(_subtitle(list)),
+                              value: _memberListIds.contains(list.id),
+                              onChanged: (value) =>
+                                  _toggleMembership(list, value ?? false),
+                            ))
+                        .toList(),
+                  ),
+                ),
+              ),
+            SizedBox(height: 8),
           ],
         ),
       ),

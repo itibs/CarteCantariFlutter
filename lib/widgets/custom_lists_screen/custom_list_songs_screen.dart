@@ -13,6 +13,7 @@ class CustomListSongsScreen extends StatefulWidget {
   final Set<Song> songs;
   final BookService bookService;
   final Function(SongSummary, bool) setFavorite;
+  final bool showHomeButton;
 
   CustomListSongsScreen({
     Key? key,
@@ -20,6 +21,7 @@ class CustomListSongsScreen extends StatefulWidget {
     required this.songs,
     required this.bookService,
     required this.setFavorite,
+    this.showHomeButton = true,
   }) : super(key: key);
 
   @override
@@ -62,16 +64,17 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
             },
             iconSize: 30.0,
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-            child: IconButton(
-              icon: Icon(Icons.home),
-              onPressed: () {
-                Navigator.popUntil(context, ModalRoute.withName('/'));
-              },
-              iconSize: 30.0,
+          if (widget.showHomeButton)
+            Padding(
+              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+              child: IconButton(
+                icon: Icon(Icons.home),
+                onPressed: () {
+                  Navigator.popUntil(context, ModalRoute.withName('/'));
+                },
+                iconSize: 30.0,
+              ),
             ),
-          ),
         ],
       ),
       body: _listSongs.isEmpty
@@ -93,7 +96,7 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
                 Expanded(
                   child: SongList(
                     songs: _listSongs,
-                    onDismiss: _removeSong,
+                    onRemove: _removeSong,
                     onTap: (SongSummary song) async {
                       Navigator.push(
                           context,
