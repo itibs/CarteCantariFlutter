@@ -1,3 +1,4 @@
+import 'package:ccc_flutter/blocs/auth/auth_cubit.dart';
 import 'package:ccc_flutter/blocs/settings/show_key_signatures/show_key_signatures.dart';
 import 'package:ccc_flutter/blocs/settings/show_play_history/show_play_history.dart';
 import 'package:ccc_flutter/constants.dart';
@@ -20,6 +21,7 @@ void main() {
         providers: [
           BlocProvider(create: (_) => ShowKeySignaturesCubit()),
           BlocProvider(create: (_) => ShowPlayHistoryCubit()),
+          BlocProvider(create: (_) => AuthCubit()),
         ],
         child: Scaffold(
           drawer: SideMenu(
@@ -28,6 +30,8 @@ void main() {
             goToCategories: () {},
             goToCustomLists: () {},
             goToMusicSheetSettings: () {},
+            onLogin: () {},
+            onLogout: () {},
           ),
           body: Builder(
             builder: (context) => TextButton(
