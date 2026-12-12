@@ -1,6 +1,7 @@
 import 'package:ccc_flutter/models/book.dart';
 import 'package:ccc_flutter/models/book_package.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
+import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/repositories/book_repository/book_mobile_repository.dart';
 import 'package:ccc_flutter/repositories/book_repository/book_repository.dart';
@@ -24,6 +25,9 @@ class BookService {
 
   Future<List<CustomList>>? _customListsFuture;
   List<CustomList>? _customLists;
+
+  /// Full songs from the latest book package.
+  Future<Set<Song>>? _songsFuture;
 
   BookService(
       {IBookRepository? bookRepository,
@@ -75,6 +79,7 @@ class BookService {
       final realBooks = bookPackage.books;
       final allSongs =
           realBooks.map((b) => b.songSummaries).expand((l) => l).toList();
+      _songsFuture = bookPackage.songs;
       final favSongs = allSongs
           .where((s) => favorites.contains(s.id) || favorites.contains(s.idV1))
           .toList();
@@ -123,6 +128,9 @@ class BookService {
     return _customLists!;
   }
 
+  /// Full songs loaded with the book package. Empty until the first load.
+  Future<Set<Song>> get allSongs => _songsFuture ?? Future.value(<Song>{});
+
   Future<CustomList> createList(String name) async {
     await _ensureCustomListsLoaded();
     final list = CustomList(
@@ -163,10 +171,12 @@ class BookService {
   Future<void> addSongToList(String listId, SongSummary song) async {
     await _ensureCustomListsLoaded();
     final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty || list.first.songIds.contains(song.id)) {
+    if (list.isEmpty) {
       return;
     }
-    list.first.songIds.add(song.id);
+    if (!list.first.songIds.contains(song.id)) {
+      list.first.songIds.add(song.id);
+    }
     await _persistCustomLists();
   }
 

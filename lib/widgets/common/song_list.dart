@@ -10,10 +10,10 @@ class SongList extends StatelessWidget {
   final List<SongSummary> songs;
   final Future<void> Function(SongSummary) onTap;
 
-  /// When set, rows can be swiped away (end-to-start) to remove them.
-  final void Function(SongSummary)? onDismiss;
+  /// When set, each row shows a trash button on the right to remove the song.
+  final void Function(SongSummary)? onRemove;
 
-  SongList({required this.songs, required this.onTap, this.onDismiss});
+  SongList({required this.songs, required this.onTap, this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -26,23 +26,7 @@ class SongList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           itemCount: songs.length,
           itemBuilder: (context, i) {
-            final index = i;
-            final row = _buildRow(songs[index], isDark, showPlayHistory);
-            if (onDismiss == null) {
-              return row;
-            }
-            return Dismissible(
-              key: ValueKey(songs[index].id),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                color: Colors.red,
-                alignment: Alignment.centerRight,
-                padding: EdgeInsets.only(right: 20),
-                child: Icon(Icons.delete, color: Colors.white),
-              ),
-              onDismissed: (_) => onDismiss!(songs[index]),
-              child: row,
-            );
+            return _buildRow(songs[i], isDark, showPlayHistory);
           }),
     );
   }
@@ -72,13 +56,22 @@ class SongList extends StatelessWidget {
       softWrap: false,
     ));
 
+    final showHistory =
+        showPlayHistory && song.lastSungDate != null && onRemove == null;
+
     return ListTile(
       title: Row(
         children: [txtNum, txtTitle],
       ),
-      trailing: showPlayHistory && song.lastSungDate != null
-          ? PlayHistoryListSubtitle(song: song)
-          : null,
+      trailing: onRemove != null
+          ? IconButton(
+              icon: Icon(Icons.delete_outline),
+              tooltip: "Scoate din listă",
+              onPressed: () => onRemove!(song),
+            )
+          : showHistory
+              ? PlayHistoryListSubtitle(song: song)
+              : null,
       onTap: () async {
         await onTap(song);
       },

@@ -88,6 +88,7 @@ void main() {
 
       final allSongs = package.books.first;
       expect(allSongs.songSummaries.length, 3);
+      expect(await service.allSongs, isEmpty);
     });
 
     test('favorites book filters by id', () async {
