@@ -40,7 +40,6 @@ class PlayHistoryListSubtitle extends StatelessWidget {
       color: recencyColor,
       fontWeight: FontWeight.w700,
     );
-
     if (singleLine) {
       const dateWidth = 108.0;
       return SizedBox(
