@@ -181,6 +181,21 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
 
+    final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      await authCubit.signOut();
+      showToast("Conectarea cu Google a eșuat. Încearcă mai târziu.", _fToast);
+      return;
+    }
+    final sessionReady = await SyncService.instance!.openSession(idToken);
+    if (!sessionReady) {
+      await authCubit.signOut();
+      showToast(
+          "A apărut o eroare la sincronizare.\nVerifică dacă ai conexiune la internet și încearcă din nou.",
+          _fToast);
+      return;
+    }
+
     final ok =
         await SyncService.instance!.handleSignedIn(askImport: _askImport);
     if (!ok) {
@@ -245,8 +260,11 @@ class _MainScreenState extends State<MainScreen> {
 
     final ok = await SyncService.instance!.handleSignOut();
     if (!ok) {
+      final expired = context.read<AuthCubit>().state.needsReauth;
       showToast(
-          "Deconectarea necesită internet pentru a salva modificările nesincronizate.",
+          expired
+              ? "Sesiunea a expirat. Conectează-te din nou ca să salvăm modificările, apoi te poți deconecta."
+              : "Deconectarea necesită internet pentru a salva modificările nesincronizate.",
           _fToast);
       return;
     }

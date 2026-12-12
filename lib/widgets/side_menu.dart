@@ -226,6 +226,22 @@ class _SideMenuState extends State<SideMenu> {
                     )
                   : null,
             ),
+            if (authState.needsReauth)
+              ListTile(
+                leading: Icon(Icons.login),
+                title: Text(
+                  'Conectează-te din nou',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  'Sesiunea a expirat. Datele de pe telefon rămân aici.',
+                  style: TextStyle(fontSize: 12),
+                ),
+                onTap: widget.onLogin,
+              ),
             ListTile(
               leading: Icon(Icons.logout),
               title: Text(

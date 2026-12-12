@@ -1,9 +1,11 @@
 # Google Sign-In and user-data sync
 
 Optional login (drawer menu) syncs favorites, custom lists, settings, and
-Jubilate/Cor sheet unlocks. The app works without it. There is no Firebase;
-Google ID tokens are validated by API Gateway, and the account document lives
-in DynamoDB (`carte-cantari-backend`).
+Jubilate/Cor sheet unlocks. The app works without it. The first sign-in sends
+a Google ID token to `POST /sessions`. API Gateway checks that token and the
+Lambda stores a one-year session for that device. Later sync calls send the
+session token. Each device has its own session. The account document lives in
+DynamoDB (`carte-cantari-backend`).
 
 If you need to rotate credentials or point the app at a new API, change the
 values below. Client IDs are public (they ship in the app); do not put a

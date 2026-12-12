@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:bloc/bloc.dart';
 import 'package:ccc_flutter/auth_config.dart';
 import 'package:ccc_flutter/constants.dart';
+import 'package:ccc_flutter/repositories/user_data_repository/user_data_repository.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
@@ -13,43 +13,106 @@ part 'auth_state.dart';
 
 /// Holds the app-level signed-in state.
 ///
-/// The signed-in state is persisted in SharedPreferences so the app is
-/// immediately "logged in" on a cold start even without internet. The Google
-/// SDK session is only consulted lazily, to mint short-lived ID tokens right
-/// before sync API calls.
+/// The signed-in state and the device session are persisted in
+/// SharedPreferences so a cold start stays logged in without contacting
+/// Google. Google is used only for the interactive login that creates the
+/// session.
 class AuthCubit extends Cubit<AuthState> {
+  final UserDataRepository _userDataRepository;
   GoogleSignInAccount? _account;
+  String? _sessionToken;
+  int _sessionExpiresAt = 0;
   Future<void>? _initFuture;
   final _signInEventsController =
       StreamController<GoogleSignInAccount>.broadcast();
 
-  AuthCubit() : super(const AuthState.signedOut());
+  AuthCubit({UserDataRepository? userDataRepository})
+      : _userDataRepository = userDataRepository ?? UserDataRepository(),
+        super(const AuthState.signedOut());
 
   /// Emitted whenever the Google SDK reports a sign-in. Used by the web
   /// sign-in dialog, where the flow is driven by Google's rendered button.
   Stream<GoogleSignInAccount> get signInEvents =>
       _signInEventsController.stream;
 
-  /// Restores the persisted signed-in state (offline-safe) and warms up the
-  /// Google SDK session in the background.
+  /// Restores the persisted signed-in state (offline-safe).
+  ///
+  /// Does not contact Google. Sync keeps using the saved device session until
+  /// that session expires.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    _sessionToken = prefs.getString(PREFS_AUTH_SESSION_TOKEN);
+    _sessionExpiresAt = prefs.getInt(PREFS_AUTH_SESSION_EXPIRES) ?? 0;
+    final sessionOk = _hasLiveSession;
+    if (!sessionOk) {
+      _sessionToken = null;
+    }
     if (prefs.getBool(PREFS_AUTH_SIGNED_IN) ?? false) {
       emit(AuthState(
         signedIn: true,
+        needsReauth: !sessionOk,
         email: prefs.getString(PREFS_AUTH_EMAIL),
         displayName: prefs.getString(PREFS_AUTH_DISPLAY_NAME),
         photoUrl: prefs.getString(PREFS_AUTH_PHOTO_URL),
       ));
     }
-    try {
-      await ensureInitialized();
-      // Fire and forget: restores the SDK session when online so ID tokens
-      // are available for sync; failing (e.g. offline) is fine.
-      GoogleSignIn.instance
-          .attemptLightweightAuthentication()
-          ?.catchError((_) => null);
-    } catch (_) {}
+  }
+
+  bool get _hasLiveSession =>
+      _sessionToken != null &&
+      DateTime.now().millisecondsSinceEpoch < _sessionExpiresAt * 1000;
+
+  /// The device session used for sync, or null when it is missing or expired.
+  Future<String?> getSessionToken() async {
+    if (_hasLiveSession) {
+      return _sessionToken;
+    }
+    if (_sessionToken == null) {
+      final prefs = await SharedPreferences.getInstance();
+      _sessionToken = prefs.getString(PREFS_AUTH_SESSION_TOKEN);
+      _sessionExpiresAt = prefs.getInt(PREFS_AUTH_SESSION_EXPIRES) ?? 0;
+    }
+    if (_hasLiveSession) {
+      return _sessionToken;
+    }
+    return null;
+  }
+
+  /// Remembers a session created from a Google sign-in. Other devices are left
+  /// alone; this replaces only the session stored on this phone.
+  Future<void> saveSession(String token, int expiresAt) async {
+    _sessionToken = token;
+    _sessionExpiresAt = expiresAt;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(PREFS_AUTH_SESSION_TOKEN, token);
+    await prefs.setInt(PREFS_AUTH_SESSION_EXPIRES, expiresAt);
+    if (state.signedIn && state.needsReauth) {
+      emit(AuthState(
+        signedIn: true,
+        email: state.email,
+        displayName: state.displayName,
+        photoUrl: state.photoUrl,
+      ));
+    }
+  }
+
+  /// Drops the device session and asks for Google sign-in again. Local account
+  /// data stays where it is.
+  Future<void> markSessionExpired() async {
+    _sessionToken = null;
+    _sessionExpiresAt = 0;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(PREFS_AUTH_SESSION_TOKEN);
+    await prefs.remove(PREFS_AUTH_SESSION_EXPIRES);
+    if (state.signedIn) {
+      emit(AuthState(
+        signedIn: true,
+        needsReauth: true,
+        email: state.email,
+        displayName: state.displayName,
+        photoUrl: state.photoUrl,
+      ));
+    }
   }
 
   /// Initializes the Google Sign-In SDK (once). Public so the web login flow
@@ -126,58 +189,27 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> signOut() async {
+    final token = _sessionToken;
+    if (token != null) {
+      try {
+        await _userDataRepository.deleteSession(token);
+      } catch (_) {}
+    }
     try {
       await ensureInitialized();
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
     _account = null;
+    _sessionToken = null;
+    _sessionExpiresAt = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(PREFS_AUTH_SIGNED_IN, false);
     await prefs.remove(PREFS_AUTH_EMAIL);
     await prefs.remove(PREFS_AUTH_DISPLAY_NAME);
     await prefs.remove(PREFS_AUTH_PHOTO_URL);
+    await prefs.remove(PREFS_AUTH_SESSION_TOKEN);
+    await prefs.remove(PREFS_AUTH_SESSION_EXPIRES);
     emit(const AuthState.signedOut());
-  }
-
-  /// Returns a currently valid Google ID token, refreshing it through the SDK
-  /// session if needed. Returns null when unavailable (e.g. offline), in which
-  /// case sync is simply skipped.
-  Future<String?> getIdToken() async {
-    try {
-      await ensureInitialized();
-    } catch (_) {
-      return null;
-    }
-    var token = _account?.authentication.idToken;
-    if (token != null && !_isTokenExpired(token)) {
-      return token;
-    }
-    try {
-      final attempt = GoogleSignIn.instance.attemptLightweightAuthentication();
-      final account = attempt == null ? null : await attempt;
-      if (account != null) {
-        _account = account;
-      }
-    } catch (_) {}
-    token = _account?.authentication.idToken;
-    if (token != null && !_isTokenExpired(token)) {
-      return token;
-    }
-    return null;
-  }
-
-  static bool _isTokenExpired(String jwt) {
-    try {
-      final parts = jwt.split('.');
-      final payload = json.decode(
-              utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
-          as Map<String, dynamic>;
-      final exp = (payload['exp'] as num).toInt();
-      // 60s safety margin so the token doesn't expire mid-request.
-      return DateTime.now().millisecondsSinceEpoch >= (exp - 60) * 1000;
-    } catch (_) {
-      return true;
-    }
   }
 
   @override

@@ -78,6 +78,9 @@ class SyncService {
       await prefs.setInt(
           PREFS_SYNC_UPDATED_AT, DateTime.now().millisecondsSinceEpoch);
     });
+    if (authCubit.state.needsReauth) {
+      return;
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(seconds: 3), () {
       pushLocal().catchError((_) {});
@@ -87,7 +90,7 @@ class SyncService {
   /// Opportunistic sync on app start: push pending local changes, then pull
   /// and apply remote data if it is newer. Silently does nothing when offline.
   Future<void> onAppStart() async {
-    if (!_signedIn) {
+    if (!_signedIn || authCubit.state.needsReauth) {
       return;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -107,7 +110,28 @@ class SyncService {
       if (remote.updatedAt > localUpdatedAt) {
         await _applyRemote(remote);
       }
+    } on SessionExpiredException {
+      await authCubit.markSessionExpired();
     } catch (_) {}
+  }
+
+  /// Turns the Google ID token from an interactive sign-in into this device's
+  /// one-year session. Replaces a previous session stored on this phone.
+  /// Other devices keep theirs.
+  Future<bool> openSession(String googleIdToken) async {
+    try {
+      final previous = await authCubit.getSessionToken();
+      final session = await _userDataRepository.createSession(googleIdToken);
+      await authCubit.saveSession(session.token, session.expiresAt);
+      if (previous != null && previous != session.token) {
+        try {
+          await _userDataRepository.deleteSession(previous);
+        } catch (_) {}
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Post-authentication flow, run before the account is marked signed in at
@@ -127,7 +151,15 @@ class SyncService {
       await _snapshotAnonymous(prefs);
       snapshotted = true;
       if (remote != null) {
-        await _applyRemote(remote);
+        if (prefs.getBool(PREFS_SYNC_DIRTY) ?? false) {
+          // Unsynced edits on this phone win over the copy we just fetched.
+          await pushLocal();
+        } else {
+          final localUpdatedAt = prefs.getInt(PREFS_SYNC_UPDATED_AT) ?? 0;
+          if (remote.updatedAt > localUpdatedAt) {
+            await _applyRemote(remote);
+          }
+        }
       } else {
         // First login on this account.
         final now = DateTime.now().millisecondsSinceEpoch;
@@ -165,6 +197,9 @@ class SyncService {
     if (prefs.getBool(PREFS_SYNC_DIRTY) ?? false) {
       try {
         await pushLocal();
+      } on SessionExpiredException {
+        await authCubit.markSessionExpired();
+        return false;
       } catch (_) {
         return false;
       }
@@ -176,25 +211,32 @@ class SyncService {
 
   /// Uploads the current live local data to the account.
   Future<void> pushLocal() async {
-    final prefs = await SharedPreferences.getInstance();
-    await _push(await _collectLocal(prefs));
-    await prefs.setBool(PREFS_SYNC_DIRTY, false);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await _push(await _collectLocal(prefs));
+      await prefs.setBool(PREFS_SYNC_DIRTY, false);
+    } on SessionExpiredException {
+      await authCubit.markSessionExpired();
+      rethrow;
+    }
   }
 
   Future<void> _push(UserData data) async {
-    final token = await authCubit.getIdToken();
-    if (token == null) {
-      throw Exception('No ID token available');
-    }
+    final token = await _sessionToken();
     await _userDataRepository.storeUserData(token, data);
   }
 
   Future<UserData?> _fetchRemote() async {
-    final token = await authCubit.getIdToken();
-    if (token == null) {
-      throw Exception('No ID token available');
-    }
+    final token = await _sessionToken();
     return _userDataRepository.fetchUserData(token);
+  }
+
+  Future<String> _sessionToken() async {
+    final token = await authCubit.getSessionToken();
+    if (token == null) {
+      throw const SessionExpiredException();
+    }
+    return token;
   }
 
   Future<UserData> _collectLocal(SharedPreferences prefs) async {

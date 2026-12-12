@@ -19,5 +19,8 @@ const String _USER_DATA_DEV_API_ID = '32gthx3t9g';
 const String _USER_DATA_API_ID =
     kReleaseMode ? _USER_DATA_PROD_API_ID : _USER_DATA_DEV_API_ID;
 
-const String USER_DATA_API_URL =
-    'https://$_USER_DATA_API_ID.execute-api.eu-central-1.amazonaws.com/user-data';
+const String _USER_DATA_API_ORIGIN =
+    'https://$_USER_DATA_API_ID.execute-api.eu-central-1.amazonaws.com';
+
+const String USER_DATA_API_URL = '$_USER_DATA_API_ORIGIN/user-data';
+const String SESSIONS_API_URL = '$_USER_DATA_API_ORIGIN/sessions';

@@ -32,6 +32,8 @@ const PREFS_AUTH_SIGNED_IN = "authSignedIn";
 const PREFS_AUTH_EMAIL = "authEmail";
 const PREFS_AUTH_DISPLAY_NAME = "authDisplayName";
 const PREFS_AUTH_PHOTO_URL = "authPhotoUrl";
+const PREFS_AUTH_SESSION_TOKEN = "authSessionToken";
+const PREFS_AUTH_SESSION_EXPIRES = "authSessionExpires";
 
 // Cloud sync bookkeeping.
 const PREFS_SYNC_DIRTY = "syncDirty";
