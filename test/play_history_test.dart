@@ -54,5 +54,15 @@ void main() {
       expect(formatLastSungAbsolute(DateTime(2026, 1, 1)), '1 ian 2026');
       expect(formatLastSungAbsolute(DateTime(2026, 7, 30)), '30 iul 2026');
     });
+
+    test('formatLastSungDayMonth drops the year', () {
+      expect(formatLastSungDayMonth(DateTime(2026, 1, 1)), '1 ian');
+      expect(formatLastSungDayMonth(DateTime(2026, 7, 30)), '30 iul');
+    });
+
+    test('formatLastSungYearShort uses a two-digit year', () {
+      expect(formatLastSungYearShort(DateTime(2026, 9, 5)), "'26");
+      expect(formatLastSungYearShort(DateTime(2009, 1, 1)), "'09");
+    });
   });
 }

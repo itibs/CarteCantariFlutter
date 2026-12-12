@@ -23,7 +23,7 @@ class SongList extends StatelessWidget {
     return AppScrollbar(
       builder: (context, controller) => ListView.builder(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+          padding: EdgeInsets.zero,
           itemCount: songs.length,
           itemBuilder: (context, i) {
             return _buildRow(songs[i], isDark, showPlayHistory);
@@ -48,7 +48,7 @@ class SongList extends StatelessWidget {
       style: numFont,
     );
 
-    Widget txtTitle = Flexible(
+    Widget txtTitle = Expanded(
         child: Text(
       song.title,
       style: songTitleFont,
@@ -56,26 +56,44 @@ class SongList extends StatelessWidget {
       softWrap: false,
     ));
 
-    final showHistory =
-        showPlayHistory && song.lastSungDate != null && onRemove == null;
+    final history = showPlayHistory &&
+            song.lastSungDate != null &&
+            onRemove == null
+        ? PlayHistoryListSubtitle(song: song)
+        : null;
 
-    return ListTile(
-      title: Row(
-        children: [txtNum, txtTitle],
-      ),
-      trailing: onRemove != null
-          ? IconButton(
-              icon: Icon(Icons.delete_outline),
-              tooltip: "Scoate din listă",
-              onPressed: () => onRemove!(song),
-            )
-          : showHistory
-              ? PlayHistoryListSubtitle(song: song)
-              : null,
+    final removeButton = onRemove == null
+        ? null
+        : IconButton(
+            icon: Icon(Icons.delete_outline),
+            tooltip: "Scoate din listă",
+            onPressed: () => onRemove!(song),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: BoxConstraints(
+              minWidth: PlayHistoryListSubtitle.badgeExtent,
+              minHeight: PlayHistoryListSubtitle.badgeExtent,
+            ),
+          );
+
+    return InkWell(
       onTap: () async {
         await onTap(song);
       },
-      dense: true,
+      child: SizedBox(
+        height: PlayHistoryListSubtitle.badgeExtent,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 16, right: 10),
+          child: Row(
+            children: [
+              txtNum,
+              txtTitle,
+              if (history != null) history,
+              if (removeButton != null) removeButton,
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

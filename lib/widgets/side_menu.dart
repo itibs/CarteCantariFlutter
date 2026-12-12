@@ -90,19 +90,24 @@ class _SideMenuState extends State<SideMenu> {
         children: <Widget>[
           GestureDetector(
             onTap: _onTitleTap,
+            behavior: HitTestBehavior.opaque,
             child: Container(
-              height: 122.0,
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
               color: COLOR_DARKER_BLUE,
-              child: DrawerHeader(
-                child: Text(
-                  'Carte Cântări Carol',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w800),
-                ),
-                decoration: BoxDecoration(
-                  color: COLOR_DARKER_BLUE,
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + 24,
+                16,
+                24,
+              ),
+              child: const Text(
+                'Carte Cântări Carol',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
                 ),
               ),
             ),
