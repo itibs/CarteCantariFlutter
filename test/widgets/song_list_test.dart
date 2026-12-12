@@ -70,26 +70,21 @@ void main() {
     ));
 
     expect(find.text('Recentă'), findsOneWidget);
-    expect(find.text('5 sep'), findsOneWidget);
-    expect(find.text("'26"), findsOneWidget);
+    expect(find.text('5 sep 2026'), findsOneWidget);
+    expect(find.text("'26"), findsNothing);
     expect(find.text('Necântată'), findsNothing);
     expect(find.byType(PlayHistoryListSubtitle), findsOneWidget);
     expect(find.byType(PlayFrequencySparkline), findsOneWidget);
 
     final titleRect = tester.getRect(find.text('Recentă'));
-    final dayRect = tester.getRect(find.text('5 sep'));
-    final yearRect = tester.getRect(find.text("'26"));
+    final dateRect = tester.getRect(find.text('5 sep 2026'));
     final sparkRect = tester.getRect(find.byType(PlayFrequencySparkline));
-    final badgeSize = tester.getSize(find.byType(PlayHistoryListSubtitle));
 
-    expect(dayRect.top, lessThan(titleRect.bottom));
-    expect(yearRect.top, greaterThan(dayRect.top));
-    expect(badgeSize.width, PlayHistoryListSubtitle.badgeExtent);
-    expect(badgeSize.height, badgeSize.width);
-    expect(tester.getSize(find.byType(InkWell).at(0)).height, badgeSize.height);
-    expect(tester.getSize(find.byType(InkWell).at(1)).height, badgeSize.height);
-    expect(sparkRect.top, greaterThan(yearRect.top));
-    expect(sparkRect.left, lessThan(dayRect.left));
+    expect(dateRect.center.dy, greaterThan(titleRect.top));
+    expect(dateRect.center.dy, lessThan(titleRect.bottom));
+    expect(sparkRect.top, greaterThan(dateRect.bottom - 1));
+    expect(tester.getSize(find.byType(InkWell).at(0)).height, 48);
+    expect(tester.getSize(find.byType(InkWell).at(1)).height, 48);
   });
 
   testWidgets('keeps a long title beside the compact date on a phone',

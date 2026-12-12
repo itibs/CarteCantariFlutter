@@ -16,7 +16,14 @@ class PlayHistoryListSubtitle extends StatelessWidget {
 
   final SongSummary song;
 
-  const PlayHistoryListSubtitle({super.key, required this.song});
+  /// Wide lists show the full date on one line beside the title.
+  final bool singleLine;
+
+  const PlayHistoryListSubtitle({
+    super.key,
+    required this.song,
+    this.singleLine = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +40,34 @@ class PlayHistoryListSubtitle extends StatelessWidget {
       color: recencyColor,
       fontWeight: FontWeight.w700,
     );
+
+    if (singleLine) {
+      const dateWidth = 108.0;
+      return SizedBox(
+        width: dateWidth,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              formatLastSungAbsolute(lastSung),
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: dateStyle.copyWith(fontSize: 14, height: 1.1),
+            ),
+            const SizedBox(height: 3),
+            PlayFrequencySparkline(
+              playDates: song.playDates,
+              color: recencyColor,
+              width: dateWidth,
+              height: _sparklineHeight,
+            ),
+          ],
+        ),
+      );
+    }
 
     return SizedBox(
       width: badgeExtent,
