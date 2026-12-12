@@ -6,6 +6,10 @@ import 'package:ccc_flutter/widgets/common/play_history_list_subtitle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+/// Wide lists, including the web column, keep the last-played date on the
+/// title's line. Narrow lists use the compact badge so the title keeps room.
+const double _kSingleLineHistoryMinWidth = 600;
+
 class SongList extends StatelessWidget {
   final List<SongSummary> songs;
   final Future<void> Function(SongSummary) onTap;
@@ -21,13 +25,22 @@ class SongList extends StatelessWidget {
     final showPlayHistory = context.watch<ShowPlayHistoryCubit>().state;
 
     return AppScrollbar(
-      builder: (context, controller) => ListView.builder(
+      builder: (context, controller) => LayoutBuilder(
+        builder: (context, constraints) {
+          final singleLine =
+              constraints.maxWidth >= _kSingleLineHistoryMinWidth;
+          return ListView.builder(
           controller: controller,
           padding: EdgeInsets.zero,
           itemCount: songs.length,
           itemBuilder: (context, i) {
             final index = i;
-            final row = _buildRow(songs[index], isDark, showPlayHistory);
+            final row = _buildRow(
+              songs[index],
+              isDark,
+              showPlayHistory,
+              singleLine: singleLine,
+            );
             if (onDismiss == null) {
               return row;
             }
@@ -43,11 +56,18 @@ class SongList extends StatelessWidget {
               onDismissed: (_) => onDismiss!(songs[index]),
               child: row,
             );
-          }),
+          });
+        },
+      ),
     );
   }
 
-  Widget _buildRow(SongSummary song, bool isDark, bool showPlayHistory) {
+  Widget _buildRow(
+    SongSummary song,
+    bool isDark,
+    bool showPlayHistory, {
+    required bool singleLine,
+  }) {
     final numFont = TextStyle(
       fontSize: 20.0,
       fontWeight: FontWeight.w900,
@@ -73,7 +93,7 @@ class SongList extends StatelessWidget {
     ));
 
     final history = showPlayHistory && song.lastSungDate != null
-        ? PlayHistoryListSubtitle(song: song)
+        ? PlayHistoryListSubtitle(song: song, singleLine: singleLine)
         : null;
 
     return InkWell(

@@ -11,6 +11,7 @@ import 'key_signature.dart';
 class SongBody extends StatelessWidget {
   final Song song;
   final double textSize;
+  final ScrollController scrollController;
 
   final Map<String, TextStyle> _lyricsFormatting = {
     r"[0-9]+\.": TextStyle(fontWeight: FontWeight.bold),
@@ -20,7 +21,11 @@ class SongBody extends StatelessWidget {
         TextStyle(fontWeight: FontWeight.w500, fontStyle: FontStyle.italic),
   };
 
-  SongBody({required this.song, required this.textSize});
+  SongBody({
+    required this.song,
+    required this.textSize,
+    required this.scrollController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -38,23 +43,41 @@ class SongBody extends StatelessWidget {
     final showKeySignatures = context.watch<ShowKeySignaturesCubit>().state;
     final showPlayHistory = context.watch<ShowPlayHistoryCubit>().state;
 
-    return Column(
-      children: [
-        Padding(
-            padding: EdgeInsets.fromLTRB(10.0, 20.0, 10.0, 10.0),
-            child: RichText(
-                text: TextSpan(children: [
-              showKeySignatures ? getPitchTextSpan(metaTextFont) : TextSpan(),
-              getFormattedTextSpan(song.text, textFont, _lyricsFormatting),
-              TextSpan(text: "\n\n\n"),
-              getMetaFieldsTextSpan(metaTextFont),
-            ]))),
-        if (showPlayHistory)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10.0, 0, 10.0, 24.0),
-            child: PlayHistoryDetails(song: song, textSize: textSize),
+    final lyrics = Padding(
+        padding: EdgeInsets.fromLTRB(10.0, 20.0, 10.0, 10.0),
+        child: RichText(
+            text: TextSpan(children: [
+          showKeySignatures ? getPitchTextSpan(metaTextFont) : TextSpan(),
+          getFormattedTextSpan(song.text, textFont, _lyricsFormatting),
+          TextSpan(text: "\n\n\n"),
+          getMetaFieldsTextSpan(metaTextFont),
+        ])));
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // At least one screen tall, so a short song keeps play history on the
+        // bottom. Once the lyrics and credits need the space, the extra gap
+        // disappears and history stays directly under "Text" / "Muzică".
+        final minHeight =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : 0.0;
+        return SingleChildScrollView(
+          controller: scrollController,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                lyrics,
+                if (showPlayHistory)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10.0, 0, 10.0, 24.0),
+                    child: PlayHistoryDetails(song: song, textSize: textSize),
+                  ),
+              ],
+            ),
           ),
-      ],
+        );
+      },
     );
   }
 
