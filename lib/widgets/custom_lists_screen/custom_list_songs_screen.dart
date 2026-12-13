@@ -4,6 +4,7 @@ import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
+import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/song_screen/song_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,12 +52,23 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     await widget.bookService.removeSongFromList(widget.list.id, song);
   }
 
+  Future<void> _shareList() async {
+    await shareSongList(_listSongs);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.list.name),
         actions: <Widget>[
+          if (_listSongs.isNotEmpty)
+            IconButton(
+              tooltip: 'Distribuie',
+              icon: Icon(Icons.share),
+              onPressed: _shareList,
+              iconSize: 30.0,
+            ),
           IconButton(
             icon: Icon(Icons.tonality),
             onPressed: () {

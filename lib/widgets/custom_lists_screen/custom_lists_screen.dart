@@ -3,6 +3,7 @@ import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -97,6 +98,12 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
     await _loadLists();
   }
 
+  Future<void> _shareList(CustomList list) async {
+    final songs = widget.bookService
+        .resolveListSongs(list, widget.songs.toList());
+    await shareSongList(songs);
+  }
+
   String _songCountLabel(CustomList list) {
     final count = list.songIds.length;
     return count == 1 ? "1 cântare" : "$count cântări";
@@ -129,13 +136,25 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
-              if (value == "rename") {
-                _renameList(list);
-              } else if (value == "delete") {
-                _deleteList(list);
+              switch (value) {
+                case "share":
+                  _shareList(list);
+                case "rename":
+                  _renameList(list);
+                case "delete":
+                  _deleteList(list);
               }
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
+              if (list.songIds.isNotEmpty)
+                PopupMenuItem(
+                  value: "share",
+                  child: Row(children: <Widget>[
+                    Icon(Icons.share, size: 20),
+                    SizedBox(width: 10),
+                    Text("Distribuie"),
+                  ]),
+                ),
               PopupMenuItem(
                 value: "rename",
                 child: Row(children: <Widget>[

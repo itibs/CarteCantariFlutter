@@ -101,8 +101,16 @@ class SongSummary implements Comparable<SongSummary> {
   }
 
   String get bookAndNum {
-    return bookId + " " + (number != null ? number.toString() : "");
+    if (number != null) {
+      return bookId + " " + number.toString();
+    }
+    return bookId;
   }
+
+  /// Full list-row label: [bookAndNum], a space, then [title].
+  /// Share uses this string; list rows use the same [bookAndNum] prefix
+  /// in a separate Text so it can keep its own style.
+  String get listDisplayName => bookAndNum + " " + title;
 
   @override
   int compareTo(SongSummary other) {
