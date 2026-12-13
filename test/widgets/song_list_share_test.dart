@@ -27,7 +27,7 @@ void main() {
       text,
       'CC 5 Domnul e bun\n'
       'Cor 12 Aleluia\n'
-      'J  Jubilate',
+      'J Jubilate',
     );
   });
 
