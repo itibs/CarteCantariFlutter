@@ -60,7 +60,10 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.list.name),
+        title: Text(
+          widget.list.name,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: <Widget>[
           if (_listSongs.isNotEmpty)
             IconButton(

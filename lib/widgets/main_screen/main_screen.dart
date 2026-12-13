@@ -381,6 +381,7 @@ class _MainScreenState extends State<MainScreen> {
       appBar: AppBar(
         title: DropdownButton<String>(
           value: _crtBookId,
+          isExpanded: true,
           dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
           iconEnabledColor:
               Theme.of(context).primaryTextTheme.titleLarge!.color,
@@ -403,14 +404,17 @@ class _MainScreenState extends State<MainScreen> {
                                 child: Icon(Icons.playlist_play,
                                     color: Colors.white))
                             : Container(),
-                    Text(
-                      _getBookTitleById(book.id),
-                      style: TextStyle(
-                        fontSize: 22.0,
-                        color: Colors.white,
-                        fontWeight: book.id == _crtBookId
-                            ? FontWeight.bold
-                            : FontWeight.w300,
+                    Flexible(
+                      child: Text(
+                        _getBookTitleById(book.id),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 22.0,
+                          color: Colors.white,
+                          fontWeight: book.id == _crtBookId
+                              ? FontWeight.bold
+                              : FontWeight.w300,
+                        ),
                       ),
                     ),
                   ],
