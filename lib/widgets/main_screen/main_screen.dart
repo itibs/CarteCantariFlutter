@@ -17,6 +17,7 @@ import 'package:ccc_flutter/widgets/categories_screen/categories_screen.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
 import 'package:ccc_flutter/widgets/common/search_box.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
+import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/main_screen/horizontal_button.dart';
 import 'package:ccc_flutter/widgets/music_sheet_settings_screen/music_sheet_settings_screen.dart';
 import 'package:ccc_flutter/widgets/side_menu.dart';
@@ -309,6 +310,16 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
+  bool get _isCustomListSelected =>
+      _crtBookId.startsWith(CUSTOM_LIST_ID_PREFIX);
+
+  List<SongSummary> get _currentBookSongs =>
+      _books.firstWhere((b) => b.id == _crtBookId).songSummaries;
+
+  Future<void> _shareCurrentCustomList() async {
+    await shareSongList(_currentBookSongs);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -423,6 +434,13 @@ class _MainScreenState extends State<MainScreen> {
           underline: Container(),
         ),
         actions: <Widget>[
+          if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
+            IconButton(
+              tooltip: 'Distribuie',
+              icon: Icon(Icons.share),
+              onPressed: _shareCurrentCustomList,
+              iconSize: 30.0,
+            ),
           Padding(
             child: IconButton(
               icon: Icon(Icons.tonality),
