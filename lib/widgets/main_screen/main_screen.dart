@@ -15,7 +15,6 @@ import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/auth/web_sign_in_dialog.dart';
 import 'package:ccc_flutter/widgets/categories_screen/categories_screen.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
-import 'package:ccc_flutter/widgets/common/hiding_app_bar.dart';
 import 'package:ccc_flutter/widgets/common/search_box.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
@@ -330,6 +329,8 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return Scaffold(
       drawer: SideMenu(
@@ -396,73 +397,78 @@ class _MainScreenState extends State<MainScreen> {
           _handleLogout();
         },
       ),
-      body: HidingAppBar(
-        appBar: AppBar(
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          title: DropdownButton<String>(
-            value: _crtBookId,
-            isExpanded: true,
-            dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
-            iconEnabledColor:
-                Theme.of(context).primaryTextTheme.titleLarge!.color,
-            onChanged: _changeBook,
-            items: _books.map((Book book) {
-              return DropdownMenuItem<String>(
-                  value: book.id,
-                  child: Row(
-                    children: <Widget>[
-                      book.id == FAVORITES_ID
-                          ? Padding(
-                              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                              child: Icon(Icons.star,
-                                  color: isDark
-                                      ? COLOR_DARK_FAVORITE
-                                      : COLOR_FAVORITE))
-                          : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
-                              ? Padding(
-                                  padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                                  child: Icon(Icons.playlist_play,
-                                      color: Colors.white))
-                              : Container(),
-                      Flexible(
-                        child: Text(
-                          _getBookTitleById(book.id),
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 22.0,
-                            color: Colors.white,
-                            fontWeight: book.id == _crtBookId
-                                ? FontWeight.bold
-                                : FontWeight.w300,
-                          ),
+      appBar: AppBar(
+        title: DropdownButton<String>(
+          value: _crtBookId,
+          isExpanded: true,
+          dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
+          iconEnabledColor:
+              Theme.of(context).primaryTextTheme.titleLarge!.color,
+          onChanged: _changeBook,
+          items: _books.map((Book book) {
+            return DropdownMenuItem<String>(
+                value: book.id,
+                child: Row(
+                  children: <Widget>[
+                    book.id == FAVORITES_ID
+                        ? Padding(
+                            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+                            child: Icon(Icons.star,
+                                color: isDark
+                                    ? COLOR_DARK_FAVORITE
+                                    : COLOR_FAVORITE))
+                        : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
+                            ? Padding(
+                                padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+                                child: Icon(Icons.playlist_play,
+                                    color: Colors.white))
+                            : Container(),
+                    Flexible(
+                      child: Text(
+                        _getBookTitleById(book.id),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 22.0,
+                          color: Colors.white,
+                          fontWeight: book.id == _crtBookId
+                              ? FontWeight.bold
+                              : FontWeight.w300,
                         ),
                       ),
-                    ],
-                  ));
-            }).toList(),
-            underline: Container(),
-          ),
-          actions: <Widget>[
-            if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
-              IconButton(
-                tooltip: 'Distribuie',
-                icon: Icon(Icons.share),
-                onPressed: _shareCurrentCustomList,
-                iconSize: 30.0,
-              ),
-            Padding(
-              child: IconButton(
-                icon: Icon(Icons.tonality),
-                onPressed: () {
-                  BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-                },
-                iconSize: 30.0,
-              ),
-              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-            )
-          ],
+                    ),
+                  ],
+                ));
+          }).toList(),
+          underline: Container(),
         ),
+        actions: <Widget>[
+          if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
+            IconButton(
+              tooltip: 'Distribuie',
+              icon: Icon(Icons.share),
+              onPressed: _shareCurrentCustomList,
+              iconSize: 30.0,
+            ),
+          Padding(
+            child: IconButton(
+              icon: Icon(Icons.tonality),
+              onPressed: () {
+                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
+              },
+              iconSize: 30.0,
+            ),
+            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+          )
+        ],
+      ),
+      body: SafeArea(
+        // Portrait already clears the status bar via the app bar. In
+        // landscape the camera cutout and the system home bar sit on the
+        // sides and bottom, and the list was drawing underneath them.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: landscape,
         child: Column(
           children: <Widget>[
             Padding(
