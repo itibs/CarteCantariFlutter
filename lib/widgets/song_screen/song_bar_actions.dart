@@ -2,6 +2,7 @@
 enum SongBarAction {
   zoomIn,
   zoomOut,
+  project,
   favorite,
   addToList,
   audio,
@@ -20,10 +21,12 @@ const int songBarVisibleBeforeOverflow = 5;
 List<SongBarAction> songBarActions({
   required bool hasAudio,
   required bool hasYoutube,
+  bool includeProjection = false,
 }) {
   return [
     SongBarAction.zoomIn,
     SongBarAction.zoomOut,
+    if (includeProjection) SongBarAction.project,
     SongBarAction.favorite,
     SongBarAction.addToList,
     if (hasAudio) SongBarAction.audio,

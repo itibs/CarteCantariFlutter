@@ -17,6 +17,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'package:ccc_flutter/projection/open_projection_stub.dart'
+    if (dart.library.js_interop) 'package:ccc_flutter/projection/open_projection_web.dart';
+
 import 'music_sheet_body/music_sheet_body.dart';
 import 'save_to_list_sheet.dart';
 import 'song_audio_mini_player.dart';
@@ -34,8 +37,8 @@ class SongScreen extends StatefulWidget {
     required this.song,
     required this.bookService,
     required this.setFavorite,
-  })  : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
-        super(key: key);
+  }) : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
+       super(key: key);
 
   @override
   _SongScreenState createState() => _SongScreenState();
@@ -55,9 +58,7 @@ class _SongScreenState extends State<SongScreen> {
   static const DEFAULT_TEXT_SIZE = 21.0;
   static const k = 1.2;
 
-  _SongScreenState()
-      : _isFavorite = false,
-        _textSize = DEFAULT_TEXT_SIZE;
+  _SongScreenState() : _isFavorite = false, _textSize = DEFAULT_TEXT_SIZE;
 
   @override
   void initState() {
@@ -155,10 +156,13 @@ class _SongScreenState extends State<SongScreen> {
                                         padding: EdgeInsets.all(15),
                                         alignment: Alignment(0.0, 0.0),
                                         decoration: BoxDecoration(
-                                            border: Border(
-                                                bottom: BorderSide(
-                                                    color: Theme.of(context)
-                                                        .dividerColor))),
+                                          border: Border(
+                                            bottom: BorderSide(
+                                              color: Theme.of(context)
+                                                  .dividerColor,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   )
@@ -192,8 +196,9 @@ class _SongScreenState extends State<SongScreen> {
                       });
                     },
                     shape: CircleBorder(),
-                    backgroundColor:
-                        Theme.of(context).appBarTheme.backgroundColor,
+                    backgroundColor: Theme.of(context)
+                        .appBarTheme
+                        .backgroundColor,
                     child: _showMusicSheet
                         ? const Icon(Icons.notes, color: Colors.white)
                         : const Icon(Icons.queue_music, color: Colors.white),
@@ -277,6 +282,7 @@ class _SongScreenState extends State<SongScreen> {
     final actions = songBarActions(
       hasAudio: widget.song.audioUrl != null,
       hasYoutube: widget.song.youtubeLaunchUri != null,
+      includeProjection: projectionSupported,
     );
     final split = splitSongBarActions(actions);
     final specs = <SongBarAction, _SongBarSpec>{
@@ -406,6 +412,13 @@ class _SongScreenState extends State<SongScreen> {
           onPressed: () {
             BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
           },
+        );
+      case SongBarAction.project:
+        return _SongBarSpec(
+          icon: Icons.present_to_all,
+          label: 'Proiectează',
+          tooltip: 'Proiectează pe tot ecranul',
+          onPressed: () => openSongProjection(context, widget.song),
         );
     }
   }

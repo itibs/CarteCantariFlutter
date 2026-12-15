@@ -6,10 +6,12 @@ import 'blocs/settings/show_key_signatures/show_key_signatures.dart';
 import 'blocs/settings/show_play_history/show_play_history.dart';
 import 'services/pitch_sound_service.dart';
 import 'services/sync_service.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
+
 import 'blocs/theme/theme_bloc.dart';
 import 'widgets/common/web_content_frame.dart';
 import 'widgets/main_screen/main_screen.dart';
@@ -34,14 +36,16 @@ void main() {
     allowCorCubit: allowCorCubit,
   );
 
-  runApp(MyApp(
-    themeBloc: themeBloc,
-    showKeySignaturesCubit: showKeySignaturesCubit,
-    showPlayHistoryCubit: showPlayHistoryCubit,
-    allowJubilateCubit: allowJubilateCubit,
-    allowCorCubit: allowCorCubit,
-    authCubit: authCubit,
-  ));
+  runApp(
+    MyApp(
+      themeBloc: themeBloc,
+      showKeySignaturesCubit: showKeySignaturesCubit,
+      showPlayHistoryCubit: showPlayHistoryCubit,
+      allowJubilateCubit: allowJubilateCubit,
+      allowCorCubit: allowCorCubit,
+      authCubit: authCubit,
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -67,37 +71,39 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: themeBloc),
-          BlocProvider.value(value: showKeySignaturesCubit),
-          BlocProvider.value(value: showPlayHistoryCubit),
-          BlocProvider.value(value: allowJubilateCubit),
-          BlocProvider.value(value: allowCorCubit),
-          BlocProvider.value(value: authCubit),
-        ],
-        child: Provider(
-          create: (context) => PitchSoundService(),
-          child: BlocBuilder<ThemeBloc, ThemeState>(
-            builder: (context, state) {
-              return MaterialApp(
-                navigatorKey: _navigatorKey,
-                navigatorObservers: [_popupObserver],
-                title: 'Carte Cantari',
-                theme: state.themeData,
-                debugShowCheckedModeBanner: false,
-                builder: (context, child) {
-                  final content = child ?? const SizedBox.shrink();
-                  if (!kIsWeb) return content;
-                  return WebContentFrame(
-                    onGutterTap: () => _popupObserver
-                        .dismissIfPopup(_navigatorKey.currentState),
-                    child: content,
-                  );
-                },
-                home: MainScreen(),
-              );
-            },
-          ),
-        ));
+      providers: [
+        BlocProvider.value(value: themeBloc),
+        BlocProvider.value(value: showKeySignaturesCubit),
+        BlocProvider.value(value: showPlayHistoryCubit),
+        BlocProvider.value(value: allowJubilateCubit),
+        BlocProvider.value(value: allowCorCubit),
+        BlocProvider.value(value: authCubit),
+      ],
+      child: Provider(
+        create: (context) => PitchSoundService(),
+        child: BlocBuilder<ThemeBloc, ThemeState>(
+          builder: (context, state) {
+            return MaterialApp(
+              navigatorKey: _navigatorKey,
+              navigatorObservers: [_popupObserver],
+              title: 'Carte Cantari',
+              theme: state.themeData,
+              debugShowCheckedModeBanner: false,
+              builder: (context, child) {
+                final content = child ?? const SizedBox.shrink();
+                if (!kIsWeb) return content;
+                return WebAppFrame(
+                  observer: _popupObserver,
+                  onGutterTap: () =>
+                      _popupObserver.dismissIfPopup(_navigatorKey.currentState),
+                  child: content,
+                );
+              },
+              home: MainScreen(),
+            );
+          },
+        ),
+      ),
+    );
   }
 }
