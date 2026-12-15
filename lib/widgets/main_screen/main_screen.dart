@@ -135,12 +135,18 @@ class _MainScreenState extends State<MainScreen> {
       context
           .read<ShowKeySignaturesCubit>()
           .setValue(prefs.getBool(PREFS_SETTINGS_SHOW_KEY_SIGNATURES) ?? false);
-      final playHistoryUnlocked = prefs.getBool(PREFS_PLAY_HISTORY_MENU_UNLOCKED) ?? false;
+      final playHistoryUnlocked =
+          prefs.getBool(PREFS_PLAY_HISTORY_MENU_UNLOCKED) ?? false;
       context.read<ShowPlayHistoryCubit>().setValue(
-            playHistoryUnlocked && (prefs.getBool(PREFS_SETTINGS_SHOW_PLAY_HISTORY) ?? false),
+            playHistoryUnlocked &&
+                (prefs.getBool(PREFS_SETTINGS_SHOW_PLAY_HISTORY) ?? false),
           );
-      context.read<AllowJubilateMusicSheetsCubit>().setValue(prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false);
-      context.read<AllowCorMusicSheetsCubit>().setValue(prefs.getBool(PREFS_ALLOW_COR) ?? false);
+      context
+          .read<AllowJubilateMusicSheetsCubit>()
+          .setValue(prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false);
+      context
+          .read<AllowCorMusicSheetsCubit>()
+          .setValue(prefs.getBool(PREFS_ALLOW_COR) ?? false);
     });
     developer.log("${DateTime.now()} Init state");
     _loadBooks();
@@ -323,6 +329,8 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return Scaffold(
       drawer: SideMenu(
@@ -453,103 +461,112 @@ class _MainScreenState extends State<MainScreen> {
           )
         ],
       ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-              child: LayoutBuilder(builder: (context, constraints) {
-                if (constraints.maxWidth < 450) {
-                  return Column(
-                    verticalDirection: VerticalDirection.up,
+      body: SafeArea(
+        // Portrait already clears the status bar via the app bar. In
+        // landscape the camera cutout and the system home bar sit on the
+        // sides and bottom, and the list was drawing underneath them.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: landscape,
+        child: Column(
+          children: <Widget>[
+            Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  if (constraints.maxWidth < 450) {
+                    return Column(
+                      verticalDirection: VerticalDirection.up,
+                      children: <Widget>[
+                        HorizontalButton(
+                          callback: _searchLyrics,
+                          visible: _searchLyricsResults == null &&
+                              _searchString.trim().length > 0,
+                          text: "Caută în versuri",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                        HorizontalButton(
+                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                              _searchString.trim().length > 0,
+                          text: "Caută în toate cărțile",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                        SearchBox(
+                            txtController: _txtController,
+                            onTextChanged: (text) => setState(() {
+                                  _searchString = getSearchable(text);
+                                  _searchLyricsResults = null;
+                                }),
+                            onClear: () => setState(() {
+                                  _searchString = "";
+                                  _searchLyricsResults = null;
+                                })),
+                      ],
+                    );
+                  }
+                  return Row(
                     children: <Widget>[
-                      HorizontalButton(
-                        callback: _searchLyrics,
-                        visible: _searchLyricsResults == null &&
-                            _searchString.trim().length > 0,
-                        text: "Caută în versuri",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                      Expanded(
+                        child: SearchBox(
+                            txtController: _txtController,
+                            onTextChanged: (text) => setState(() {
+                                  _searchString = getSearchable(text);
+                                  _searchLyricsResults = null;
+                                }),
+                            onClear: () => setState(() {
+                                  _searchString = "";
+                                  _searchLyricsResults = null;
+                                })),
                       ),
-                      HorizontalButton(
-                        callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                        visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                            _searchString.trim().length > 0,
-                        text: "Caută în toate cărțile",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                        child: HorizontalButton(
+                          callback: _searchLyrics,
+                          visible: _searchLyricsResults == null &&
+                              _searchString.trim().length > 0,
+                          text: "Versuri",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
                       ),
-                      SearchBox(
-                          txtController: _txtController,
-                          onTextChanged: (text) => setState(() {
-                                _searchString = getSearchable(text);
-                                _searchLyricsResults = null;
-                              }),
-                          onClear: () => setState(() {
-                                _searchString = "";
-                                _searchLyricsResults = null;
-                              })),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                        child: HorizontalButton(
+                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                              _searchString.trim().length > 0,
+                          text: "Toate cărțile",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                      ),
                     ],
                   );
-                }
-                return Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: SearchBox(
-                          txtController: _txtController,
-                          onTextChanged: (text) => setState(() {
-                                _searchString = getSearchable(text);
-                                _searchLyricsResults = null;
-                              }),
-                          onClear: () => setState(() {
-                                _searchString = "";
-                                _searchLyricsResults = null;
-                              })),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                      child: HorizontalButton(
-                        callback: _searchLyrics,
-                        visible: _searchLyricsResults == null &&
-                            _searchString.trim().length > 0,
-                        text: "Versuri",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                      child: HorizontalButton(
-                        callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                        visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                            _searchString.trim().length > 0,
-                        text: "Toate cărțile",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ],
-                );
-              })),
-          Expanded(
-            child: SongList(
-              songs: _searchLyricsResults ?? _getFilteredSongs(),
-              onTap: (SongSummary song) async {
-                final fullSongs = await _songs;
-                _songsHistoryService.addSong(song.id);
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SongScreen(
-                        song: fullSongs.lookup(song)!,
-                        bookService: _bookService,
-                        setFavorite: _setFavorite,
-                      ),
-                    )).then((_) => _refreshCustomListBooks());
-                return;
-              },
-            ),
-          )
-        ],
+                })),
+            Expanded(
+              child: SongList(
+                songs: _searchLyricsResults ?? _getFilteredSongs(),
+                onTap: (SongSummary song) async {
+                  final fullSongs = await _songs;
+                  _songsHistoryService.addSong(song.id);
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SongScreen(
+                          song: fullSongs.lookup(song)!,
+                          bookService: _bookService,
+                          setFavorite: _setFavorite,
+                        ),
+                      )).then((_) => _refreshCustomListBooks());
+                  return;
+                },
+              ),
+            )
+          ],
+        ),
       ),
     );
   }

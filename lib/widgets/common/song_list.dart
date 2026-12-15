@@ -23,26 +23,34 @@ class SongList extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final showPlayHistory = context.watch<ShowPlayHistoryCubit>().state;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    return AppScrollbar(
-      builder: (context, controller) => LayoutBuilder(
-        builder: (context, constraints) {
-          final singleLine =
-              constraints.maxWidth >= _kSingleLineHistoryMinWidth;
-          return ListView.builder(
-            controller: controller,
-            padding: EdgeInsets.zero,
-            itemCount: songs.length,
-            itemBuilder: (context, i) {
-              return _buildRow(
-                songs[i],
-                isDark,
-                showPlayHistory,
-                singleLine: singleLine,
-              );
-            },
-          );
-        },
+    return SafeArea(
+      top: false,
+      left: landscape,
+      right: landscape,
+      bottom: landscape,
+      child: AppScrollbar(
+        builder: (context, controller) => LayoutBuilder(
+          builder: (context, constraints) {
+            final singleLine =
+                constraints.maxWidth >= _kSingleLineHistoryMinWidth;
+            return ListView.builder(
+              controller: controller,
+              padding: EdgeInsets.zero,
+              itemCount: songs.length,
+              itemBuilder: (context, i) {
+                return _buildRow(
+                  songs[i],
+                  isDark,
+                  showPlayHistory,
+                  singleLine: singleLine,
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -77,11 +85,10 @@ class SongList extends StatelessWidget {
       softWrap: false,
     ));
 
-    final history = showPlayHistory &&
-            song.lastSungDate != null &&
-            onRemove == null
-        ? PlayHistoryListSubtitle(song: song, singleLine: singleLine)
-        : null;
+    final history =
+        showPlayHistory && song.lastSungDate != null && onRemove == null
+            ? PlayHistoryListSubtitle(song: song, singleLine: singleLine)
+            : null;
 
     final removeButton = onRemove == null
         ? null
