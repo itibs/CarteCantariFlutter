@@ -27,10 +27,13 @@ class SongList extends StatelessWidget {
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return SafeArea(
+      // Side insets are only needed in landscape, where the camera cutout
+      // sits beside the rows. The home buttons cover the bottom in both
+      // orientations.
       top: false,
       left: landscape,
       right: landscape,
-      bottom: landscape,
+      bottom: true,
       child: AppScrollbar(
         builder: (context, controller) => LayoutBuilder(
           builder: (context, constraints) {
