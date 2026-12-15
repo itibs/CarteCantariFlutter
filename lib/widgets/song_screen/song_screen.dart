@@ -17,9 +17,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import 'music_sheet_body/music_sheet_body.dart';
 import 'save_to_list_sheet.dart';
 import 'song_audio_mini_player.dart';
+import 'song_bar_actions.dart';
 import 'text_body/song_body.dart';
-
-enum _SongOverflowAction { share, youtube, theme }
 
 class SongScreen extends StatefulWidget {
   final Song song;
@@ -44,6 +43,7 @@ class _SongScreenState extends State<SongScreen> {
   bool _isFavorite;
   bool _isMusicSheetAvailable = false;
   bool _showMusicSheet = false;
+  bool _showToolbar = true;
   bool _audioBarOpen = false;
   bool _hasStartedPlayback = false;
   String? _audioError;
@@ -64,7 +64,10 @@ class _SongScreenState extends State<SongScreen> {
     SharedPreferences.getInstance().then((prefs) {
       setState(() {
         _textSize = prefs.getDouble(PREFS_TEXT_SIZE_KEY) ?? DEFAULT_TEXT_SIZE;
-        _isMusicSheetAvailable = isMusicSheetAvailable(prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false, prefs.getBool(PREFS_ALLOW_COR) ?? false);
+        _isMusicSheetAvailable = isMusicSheetAvailable(
+          prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false,
+          prefs.getBool(PREFS_ALLOW_COR) ?? false,
+        );
       });
     });
     widget.bookService.checkIsFavorite(widget.song).then((result) {
@@ -97,8 +100,6 @@ class _SongScreenState extends State<SongScreen> {
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hasAudio = widget.song.audioUrl != null;
-    final youtubeUri = widget.song.youtubeLaunchUri;
 
     return PopScope(
       canPop: !_audioBarOpen,
@@ -110,151 +111,14 @@ class _SongScreenState extends State<SongScreen> {
       child: OrientationBuilder(
         builder: (context, orientation) {
           return Scaffold(
-            appBar: AppBar(
-              title: orientation == Orientation.landscape
-                  ? _titleWidget
-                  : Container(),
-              actions: <Widget>[
-                IconButton(
-                  icon: Icon(Icons.zoom_in),
-                  onPressed: () {
-                    setState(() {
-                      _textSize += 1;
-                      SharedPreferences.getInstance().then((prefs) {
-                        prefs.setDouble(PREFS_TEXT_SIZE_KEY, _textSize);
-                      });
-                      SyncService.instance?.notifyLocalChange();
-                    });
-                  },
-                  iconSize: 30.0,
-                ),
-                IconButton(
-                  icon: Icon(Icons.zoom_out),
-                  onPressed: () {
-                    setState(() {
-                      _textSize -= 1;
-                      SharedPreferences.getInstance().then((prefs) {
-                        prefs.setDouble(PREFS_TEXT_SIZE_KEY, _textSize);
-                      });
-                      SyncService.instance?.notifyLocalChange();
-                    });
-                  },
-                  iconSize: 30.0,
-                ),
-                IconButton(
-                  icon: _isFavorite
-                      ? Icon(
-                          Icons.star,
-                          color: isDark ? COLOR_DARK_FAVORITE : COLOR_FAVORITE,
-                        )
-                      : Icon(Icons.star_border),
-                  onPressed: () {
-                    setState(() {
-                      _isFavorite = !_isFavorite;
-                      widget.bookService.setFavorite(widget.song, _isFavorite);
-                      widget.setFavorite(widget.song, _isFavorite);
-                    });
-                  },
-                  iconSize: 30.0,
-                ),
-                IconButton(
-                  icon: Icon(Icons.playlist_add),
-                  onPressed: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      showDragHandle: true,
-                      builder: (_) => SaveToListSheet(
-                        song: widget.song,
-                        bookService: widget.bookService,
-                        onConfigureLists: () async {
-                          final songs = await widget.bookService.allSongs;
-                          if (!context.mounted) {
-                            return;
-                          }
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CustomListsScreen(
-                                songs: songs,
-                                bookService: widget.bookService,
-                                setFavorite: widget.setFavorite,
-                                showHomeButton: false,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  },
-                  iconSize: 30.0,
-                ),
-                if (hasAudio)
-                  IconButton(
-                    tooltip: 'Ascultă în aplicație',
-                    icon: Icon(
-                      _audioBarOpen ? Icons.headphones : Icons.headphones_outlined,
-                    ),
-                    onPressed: _toggleAudioBar,
-                    iconSize: 30.0,
-                  ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                  child: PopupMenuButton<_SongOverflowAction>(
-                    tooltip: 'Mai multe',
-                    icon: Icon(Icons.more_vert),
-                    iconSize: 30.0,
-                    onSelected: _onOverflowSelected,
-                    itemBuilder: (context) {
-                      final theme = Theme.of(context);
-                      final isDarkTheme =
-                          theme.brightness == Brightness.dark;
-                      // AppBar IconTheme is white; menu icons must use the
-                      // surface foreground or they vanish on a light menu.
-                      final menuIconColor = theme.colorScheme.onSurface;
-                      return [
-                        PopupMenuItem(
-                          value: _SongOverflowAction.share,
-                          child: Row(
-                            children: <Widget>[
-                              Icon(Icons.share,
-                                  size: 20, color: menuIconColor),
-                              SizedBox(width: 10),
-                              Text('Distribuie'),
-                            ],
-                          ),
-                        ),
-                        if (youtubeUri != null)
-                          PopupMenuItem(
-                            value: _SongOverflowAction.youtube,
-                            child: Row(
-                              children: <Widget>[
-                                Icon(Icons.smart_display_outlined,
-                                    size: 20, color: menuIconColor),
-                                SizedBox(width: 10),
-                                Text('Deschide în YouTube'),
-                              ],
-                            ),
-                          ),
-                        PopupMenuItem(
-                          value: _SongOverflowAction.theme,
-                          child: Row(
-                            children: <Widget>[
-                              Icon(Icons.tonality,
-                                  size: 20, color: menuIconColor),
-                              SizedBox(width: 10),
-                              Text(isDarkTheme
-                                  ? 'Temă luminoasă'
-                                  : 'Temă întunecată'),
-                            ],
-                          ),
-                        ),
-                      ];
-                    },
-                  ),
-                ),
-              ],
-            ),
+            appBar: _showToolbar
+                ? AppBar(
+                    title: orientation == Orientation.landscape
+                        ? _titleWidget
+                        : Container(),
+                    actions: _appBarActions(isDark),
+                  )
+                : null,
             body: _showMusicSheet
                 ? MusicSheetBody.createMusicSheetBody(widget.musicSheet!)
                 : SafeArea(
@@ -272,19 +136,30 @@ class _SongScreenState extends State<SongScreen> {
                                       padding: EdgeInsets.all(15),
                                       alignment: Alignment(0.0, 0.0),
                                       decoration: BoxDecoration(
-                                          border: Border(
-                                              bottom: BorderSide(
-                                                  color: Theme.of(context)
-                                                      .dividerColor))),
+                                        border: Border(
+                                          bottom: BorderSide(
+                                            color: Theme.of(context)
+                                                .dividerColor,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   )
                                 : Container(),
                             Expanded(
-                              child: AppScrollbar(
-                                builder: (context, controller) => SongBody(
-                                  song: widget.song,
-                                  textSize: _textSize * k - (k - 1) * 20.0,
-                                  scrollController: controller,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  setState(() {
+                                    _showToolbar = !_showToolbar;
+                                  });
+                                },
+                                child: AppScrollbar(
+                                  builder: (context, controller) => SongBody(
+                                    song: widget.song,
+                                    textSize: _textSize * k - (k - 1) * 20.0,
+                                    scrollController: controller,
+                                  ),
                                 ),
                               ),
                             ),
@@ -298,11 +173,15 @@ class _SongScreenState extends State<SongScreen> {
                     onPressed: () {
                       setState(() {
                         _showMusicSheet = !_showMusicSheet;
+                        if (_showMusicSheet) {
+                          _showToolbar = true;
+                        }
                       });
                     },
                     shape: CircleBorder(),
-                    backgroundColor:
-                        Theme.of(context).appBarTheme.backgroundColor,
+                    backgroundColor: Theme.of(context)
+                        .appBarTheme
+                        .backgroundColor,
                     child: _showMusicSheet
                         ? const Icon(Icons.notes, color: Colors.white)
                         : const Icon(Icons.queue_music, color: Colors.white),
@@ -382,22 +261,188 @@ class _SongScreenState extends State<SongScreen> {
     }
   }
 
-  Future<void> _onOverflowSelected(_SongOverflowAction action) async {
-    switch (action) {
-      case _SongOverflowAction.share:
-        await SharePlus.instance
-            .share(ShareParams(text: widget.song.text));
-        break;
-      case _SongOverflowAction.youtube:
-        final uri = widget.song.youtubeLaunchUri;
-        if (uri != null) {
-          await _openYoutube(uri);
-        }
-        break;
-      case _SongOverflowAction.theme:
-        BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-        break;
+  List<Widget> _appBarActions(bool isDark) {
+    final actions = songBarActions(
+      hasAudio: widget.song.audioUrl != null,
+      hasYoutube: widget.song.youtubeLaunchUri != null,
+    );
+    final split = splitSongBarActions(actions);
+    final specs = <SongBarAction, _SongBarSpec>{
+      for (final action in actions) action: _specFor(action, isDark: isDark),
+    };
+
+    final buttons = <Widget>[
+      for (final action in split.visible) _actionButton(specs[action]!),
+    ];
+    if (split.showsOverflowButton) {
+      buttons.add(_overflowMenu(split.overflow, specs));
     }
+
+    final last = buttons.removeLast();
+    buttons.add(
+      Padding(padding: const EdgeInsets.fromLTRB(0, 0, 5, 0), child: last),
+    );
+    return buttons;
+  }
+
+  Widget _actionButton(_SongBarSpec spec) {
+    return IconButton(
+      tooltip: spec.tooltip,
+      icon: Icon(spec.icon, color: spec.iconColor),
+      onPressed: spec.onPressed,
+      iconSize: 30.0,
+    );
+  }
+
+  Widget _overflowMenu(
+    List<SongBarAction> overflow,
+    Map<SongBarAction, _SongBarSpec> specs,
+  ) {
+    return PopupMenuButton<SongBarAction>(
+      tooltip: 'Mai multe',
+      icon: const Icon(Icons.more_vert),
+      iconSize: 30.0,
+      onSelected: (action) => specs[action]!.onPressed(),
+      itemBuilder: (menuContext) {
+        // AppBar IconTheme is white; menu icons must use the
+        // surface foreground or they vanish on a light menu.
+        final menuIconColor = Theme.of(menuContext).colorScheme.onSurface;
+        return [
+          for (final action in overflow)
+            PopupMenuItem<SongBarAction>(
+              value: action,
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    specs[action]!.icon,
+                    size: 20,
+                    color: specs[action]!.iconColor ?? menuIconColor,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(specs[action]!.label),
+                ],
+              ),
+            ),
+        ];
+      },
+    );
+  }
+
+  _SongBarSpec _specFor(SongBarAction action, {required bool isDark}) {
+    switch (action) {
+      case SongBarAction.zoomIn:
+        return _SongBarSpec(
+          icon: Icons.zoom_in,
+          label: 'Mărește textul',
+          onPressed: () => _changeTextSize(1),
+        );
+      case SongBarAction.zoomOut:
+        return _SongBarSpec(
+          icon: Icons.zoom_out,
+          label: 'Micșorează textul',
+          onPressed: () => _changeTextSize(-1),
+        );
+      case SongBarAction.favorite:
+        return _SongBarSpec(
+          icon: _isFavorite ? Icons.star : Icons.star_border,
+          label: 'Favorit',
+          iconColor: _isFavorite
+              ? (isDark ? COLOR_DARK_FAVORITE : COLOR_FAVORITE)
+              : null,
+          onPressed: _toggleFavorite,
+        );
+      case SongBarAction.addToList:
+        return _SongBarSpec(
+          icon: Icons.playlist_add,
+          label: 'Adaugă în listă',
+          onPressed: _showSaveToList,
+        );
+      case SongBarAction.audio:
+        return _SongBarSpec(
+          icon: _audioBarOpen ? Icons.headphones : Icons.headphones_outlined,
+          label: 'Ascultă în aplicație',
+          tooltip: 'Ascultă în aplicație',
+          onPressed: _toggleAudioBar,
+        );
+      case SongBarAction.youtube:
+        return _SongBarSpec(
+          icon: Icons.smart_display_outlined,
+          label: 'Deschide în YouTube',
+          tooltip: 'Deschide în YouTube',
+          onPressed: () {
+            final uri = widget.song.youtubeLaunchUri;
+            if (uri != null) {
+              _openYoutube(uri);
+            }
+          },
+        );
+      case SongBarAction.share:
+        return _SongBarSpec(
+          icon: Icons.share,
+          label: 'Distribuie',
+          tooltip: 'Distribuie',
+          onPressed: () {
+            SharePlus.instance.share(ShareParams(text: widget.song.text));
+          },
+        );
+      case SongBarAction.theme:
+        final label = isDark ? 'Temă luminoasă' : 'Temă întunecată';
+        return _SongBarSpec(
+          icon: Icons.tonality,
+          label: label,
+          tooltip: label,
+          onPressed: () {
+            BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
+          },
+        );
+    }
+  }
+
+  void _changeTextSize(int delta) {
+    setState(() {
+      _textSize += delta;
+      SharedPreferences.getInstance().then((prefs) {
+        prefs.setDouble(PREFS_TEXT_SIZE_KEY, _textSize);
+      });
+      SyncService.instance?.notifyLocalChange();
+    });
+  }
+
+  void _toggleFavorite() {
+    setState(() {
+      _isFavorite = !_isFavorite;
+      widget.bookService.setFavorite(widget.song, _isFavorite);
+      widget.setFavorite(widget.song, _isFavorite);
+    });
+  }
+
+  void _showSaveToList() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => SaveToListSheet(
+        song: widget.song,
+        bookService: widget.bookService,
+        onConfigureLists: () async {
+          final songs = await widget.bookService.allSongs;
+          if (!context.mounted) {
+            return;
+          }
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CustomListsScreen(
+                songs: songs,
+                bookService: widget.bookService,
+                setFavorite: widget.setFavorite,
+                showHomeButton: false,
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _openYoutube(Uri uri) async {
@@ -416,4 +461,20 @@ class _SongScreenState extends State<SongScreen> {
     }
     return widget.musicSheet!.length > 0;
   }
+}
+
+class _SongBarSpec {
+  const _SongBarSpec({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.tooltip,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final String? tooltip;
+  final Color? iconColor;
 }
