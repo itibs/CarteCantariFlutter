@@ -27,6 +27,22 @@ void main() {
     }
   });
 
+  test(
+    'projection sits after zoom and stays on the bar when the rest overflow',
+    () {
+      final actions = songBarActions(
+        hasAudio: true,
+        hasYoutube: true,
+        includeProjection: true,
+      );
+
+      expect(actions[2], SongBarAction.project);
+      final split = splitSongBarActions(actions);
+      expect(split.visible, contains(SongBarAction.project));
+      expect(split.overflow, isNot(contains(SongBarAction.project)));
+    },
+  );
+
   test('more than 7 icons keeps the first 5 and overflows the rest', () {
     final actions = songBarActions(hasAudio: true, hasYoutube: true);
 

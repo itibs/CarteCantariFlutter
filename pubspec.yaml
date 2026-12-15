@@ -37,6 +37,7 @@ dependencies:
   sprintf: "^7.0.0"
   syncfusion_flutter_pdfviewer: ^31.2.10
   url_launcher: ^6.3.2
+  web: ^1.1.0
   google_sign_in: ^7.2.0
   google_sign_in_web: ^1.1.3
 
