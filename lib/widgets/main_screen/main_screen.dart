@@ -15,6 +15,7 @@ import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/auth/web_sign_in_dialog.dart';
 import 'package:ccc_flutter/widgets/categories_screen/categories_screen.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
+import 'package:ccc_flutter/widgets/common/hiding_app_bar.dart';
 import 'package:ccc_flutter/widgets/common/search_box.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
@@ -135,12 +136,18 @@ class _MainScreenState extends State<MainScreen> {
       context
           .read<ShowKeySignaturesCubit>()
           .setValue(prefs.getBool(PREFS_SETTINGS_SHOW_KEY_SIGNATURES) ?? false);
-      final playHistoryUnlocked = prefs.getBool(PREFS_PLAY_HISTORY_MENU_UNLOCKED) ?? false;
+      final playHistoryUnlocked =
+          prefs.getBool(PREFS_PLAY_HISTORY_MENU_UNLOCKED) ?? false;
       context.read<ShowPlayHistoryCubit>().setValue(
-            playHistoryUnlocked && (prefs.getBool(PREFS_SETTINGS_SHOW_PLAY_HISTORY) ?? false),
+            playHistoryUnlocked &&
+                (prefs.getBool(PREFS_SETTINGS_SHOW_PLAY_HISTORY) ?? false),
           );
-      context.read<AllowJubilateMusicSheetsCubit>().setValue(prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false);
-      context.read<AllowCorMusicSheetsCubit>().setValue(prefs.getBool(PREFS_ALLOW_COR) ?? false);
+      context
+          .read<AllowJubilateMusicSheetsCubit>()
+          .setValue(prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false);
+      context
+          .read<AllowCorMusicSheetsCubit>()
+          .setValue(prefs.getBool(PREFS_ALLOW_COR) ?? false);
     });
     developer.log("${DateTime.now()} Init state");
     _loadBooks();
@@ -389,167 +396,171 @@ class _MainScreenState extends State<MainScreen> {
           _handleLogout();
         },
       ),
-      appBar: AppBar(
-        title: DropdownButton<String>(
-          value: _crtBookId,
-          isExpanded: true,
-          dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
-          iconEnabledColor:
-              Theme.of(context).primaryTextTheme.titleLarge!.color,
-          onChanged: _changeBook,
-          items: _books.map((Book book) {
-            return DropdownMenuItem<String>(
-                value: book.id,
-                child: Row(
-                  children: <Widget>[
-                    book.id == FAVORITES_ID
-                        ? Padding(
-                            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                            child: Icon(Icons.star,
-                                color: isDark
-                                    ? COLOR_DARK_FAVORITE
-                                    : COLOR_FAVORITE))
-                        : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
-                            ? Padding(
-                                padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                                child: Icon(Icons.playlist_play,
-                                    color: Colors.white))
-                            : Container(),
-                    Flexible(
-                      child: Text(
-                        _getBookTitleById(book.id),
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 22.0,
-                          color: Colors.white,
-                          fontWeight: book.id == _crtBookId
-                              ? FontWeight.bold
-                              : FontWeight.w300,
+      body: HidingAppBar(
+        appBar: AppBar(
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          title: DropdownButton<String>(
+            value: _crtBookId,
+            isExpanded: true,
+            dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
+            iconEnabledColor:
+                Theme.of(context).primaryTextTheme.titleLarge!.color,
+            onChanged: _changeBook,
+            items: _books.map((Book book) {
+              return DropdownMenuItem<String>(
+                  value: book.id,
+                  child: Row(
+                    children: <Widget>[
+                      book.id == FAVORITES_ID
+                          ? Padding(
+                              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+                              child: Icon(Icons.star,
+                                  color: isDark
+                                      ? COLOR_DARK_FAVORITE
+                                      : COLOR_FAVORITE))
+                          : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
+                              ? Padding(
+                                  padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+                                  child: Icon(Icons.playlist_play,
+                                      color: Colors.white))
+                              : Container(),
+                      Flexible(
+                        child: Text(
+                          _getBookTitleById(book.id),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 22.0,
+                            color: Colors.white,
+                            fontWeight: book.id == _crtBookId
+                                ? FontWeight.bold
+                                : FontWeight.w300,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ));
-          }).toList(),
-          underline: Container(),
+                    ],
+                  ));
+            }).toList(),
+            underline: Container(),
+          ),
+          actions: <Widget>[
+            if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
+              IconButton(
+                tooltip: 'Distribuie',
+                icon: Icon(Icons.share),
+                onPressed: _shareCurrentCustomList,
+                iconSize: 30.0,
+              ),
+            Padding(
+              child: IconButton(
+                icon: Icon(Icons.tonality),
+                onPressed: () {
+                  BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
+                },
+                iconSize: 30.0,
+              ),
+              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+            )
+          ],
         ),
-        actions: <Widget>[
-          if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
-            IconButton(
-              tooltip: 'Distribuie',
-              icon: Icon(Icons.share),
-              onPressed: _shareCurrentCustomList,
-              iconSize: 30.0,
-            ),
-          Padding(
-            child: IconButton(
-              icon: Icon(Icons.tonality),
-              onPressed: () {
-                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-              },
-              iconSize: 30.0,
-            ),
-            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-          )
-        ],
-      ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-              child: LayoutBuilder(builder: (context, constraints) {
-                if (constraints.maxWidth < 450) {
-                  return Column(
-                    verticalDirection: VerticalDirection.up,
+        child: Column(
+          children: <Widget>[
+            Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  if (constraints.maxWidth < 450) {
+                    return Column(
+                      verticalDirection: VerticalDirection.up,
+                      children: <Widget>[
+                        HorizontalButton(
+                          callback: _searchLyrics,
+                          visible: _searchLyricsResults == null &&
+                              _searchString.trim().length > 0,
+                          text: "Caută în versuri",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                        HorizontalButton(
+                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                              _searchString.trim().length > 0,
+                          text: "Caută în toate cărțile",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                        SearchBox(
+                            txtController: _txtController,
+                            onTextChanged: (text) => setState(() {
+                                  _searchString = getSearchable(text);
+                                  _searchLyricsResults = null;
+                                }),
+                            onClear: () => setState(() {
+                                  _searchString = "";
+                                  _searchLyricsResults = null;
+                                })),
+                      ],
+                    );
+                  }
+                  return Row(
                     children: <Widget>[
-                      HorizontalButton(
-                        callback: _searchLyrics,
-                        visible: _searchLyricsResults == null &&
-                            _searchString.trim().length > 0,
-                        text: "Caută în versuri",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                      Expanded(
+                        child: SearchBox(
+                            txtController: _txtController,
+                            onTextChanged: (text) => setState(() {
+                                  _searchString = getSearchable(text);
+                                  _searchLyricsResults = null;
+                                }),
+                            onClear: () => setState(() {
+                                  _searchString = "";
+                                  _searchLyricsResults = null;
+                                })),
                       ),
-                      HorizontalButton(
-                        callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                        visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                            _searchString.trim().length > 0,
-                        text: "Caută în toate cărțile",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                        child: HorizontalButton(
+                          callback: _searchLyrics,
+                          visible: _searchLyricsResults == null &&
+                              _searchString.trim().length > 0,
+                          text: "Versuri",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
                       ),
-                      SearchBox(
-                          txtController: _txtController,
-                          onTextChanged: (text) => setState(() {
-                                _searchString = getSearchable(text);
-                                _searchLyricsResults = null;
-                              }),
-                          onClear: () => setState(() {
-                                _searchString = "";
-                                _searchLyricsResults = null;
-                              })),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                        child: HorizontalButton(
+                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                              _searchString.trim().length > 0,
+                          text: "Toate cărțile",
+                          color: COLOR_DARKER_BLUE,
+                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                        ),
+                      ),
                     ],
                   );
-                }
-                return Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: SearchBox(
-                          txtController: _txtController,
-                          onTextChanged: (text) => setState(() {
-                                _searchString = getSearchable(text);
-                                _searchLyricsResults = null;
-                              }),
-                          onClear: () => setState(() {
-                                _searchString = "";
-                                _searchLyricsResults = null;
-                              })),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                      child: HorizontalButton(
-                        callback: _searchLyrics,
-                        visible: _searchLyricsResults == null &&
-                            _searchString.trim().length > 0,
-                        text: "Versuri",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                      child: HorizontalButton(
-                        callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                        visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                            _searchString.trim().length > 0,
-                        text: "Toate cărțile",
-                        color: COLOR_DARKER_BLUE,
-                        darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                      ),
-                    ),
-                  ],
-                );
-              })),
-          Expanded(
-            child: SongList(
-              songs: _searchLyricsResults ?? _getFilteredSongs(),
-              onTap: (SongSummary song) async {
-                final fullSongs = await _songs;
-                _songsHistoryService.addSong(song.id);
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SongScreen(
-                        song: fullSongs.lookup(song)!,
-                        bookService: _bookService,
-                        setFavorite: _setFavorite,
-                      ),
-                    )).then((_) => _refreshCustomListBooks());
-                return;
-              },
-            ),
-          )
-        ],
+                })),
+            Expanded(
+              child: SongList(
+                songs: _searchLyricsResults ?? _getFilteredSongs(),
+                onTap: (SongSummary song) async {
+                  final fullSongs = await _songs;
+                  _songsHistoryService.addSong(song.id);
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SongScreen(
+                          song: fullSongs.lookup(song)!,
+                          bookService: _bookService,
+                          setFavorite: _setFavorite,
+                        ),
+                      )).then((_) => _refreshCustomListBooks());
+                  return;
+                },
+              ),
+            )
+          ],
+        ),
       ),
     );
   }
