@@ -16,7 +16,9 @@ final appThemeData = {
     appBarTheme: AppBarTheme(
         backgroundColor: createMaterialColor(COLOR_DARKER_BLUE),
         foregroundColor: Colors.white,
-        iconTheme: IconThemeData(color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent),
     useMaterial3: true,
   ),
   AppTheme.Dark: ThemeData(
@@ -26,7 +28,9 @@ final appThemeData = {
     ),
     appBarTheme: AppBarTheme(
         backgroundColor: createMaterialColor(COLOR_DARKER_BLUE),
-        iconTheme: IconThemeData(color: Colors.white)),
+        iconTheme: IconThemeData(color: Colors.white),
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent),
     checkboxTheme:
         CheckboxThemeData(fillColor: WidgetStateColor.resolveWith((states) {
       if (states.contains(WidgetState.selected)) {
