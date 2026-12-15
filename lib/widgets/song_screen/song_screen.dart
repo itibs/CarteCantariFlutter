@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ccc_flutter/blocs/theme/theme_bloc.dart';
 import 'package:ccc_flutter/constants.dart';
 import 'package:ccc_flutter/models/song.dart';
@@ -6,6 +8,7 @@ import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
@@ -31,8 +34,8 @@ class SongScreen extends StatefulWidget {
     required this.song,
     required this.bookService,
     required this.setFavorite,
-  }) : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
-       super(key: key);
+  })  : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
+        super(key: key);
 
   @override
   _SongScreenState createState() => _SongScreenState();
@@ -52,7 +55,9 @@ class _SongScreenState extends State<SongScreen> {
   static const DEFAULT_TEXT_SIZE = 21.0;
   static const k = 1.2;
 
-  _SongScreenState() : _isFavorite = false, _textSize = DEFAULT_TEXT_SIZE;
+  _SongScreenState()
+      : _isFavorite = false,
+        _textSize = DEFAULT_TEXT_SIZE;
 
   @override
   void initState() {
@@ -84,6 +89,12 @@ class _SongScreenState extends State<SongScreen> {
     _songAudioPlayer?.dispose();
     WakelockPlus.disable();
     super.dispose();
+  }
+
+  void _toggleToolbar() {
+    setState(() {
+      _showToolbar = !_showToolbar;
+    });
   }
 
   @override
@@ -120,7 +131,12 @@ class _SongScreenState extends State<SongScreen> {
                   )
                 : null,
             body: _showMusicSheet
-                ? MusicSheetBody.createMusicSheetBody(widget.musicSheet!)
+                ? _SheetChromeTap(
+                    onTap: _toggleToolbar,
+                    child: MusicSheetBody.createMusicSheetBody(
+                      widget.musicSheet!,
+                    ),
+                  )
                 : SafeArea(
                     child: Center(
                       child: ConstrainedBox(
@@ -129,19 +145,20 @@ class _SongScreenState extends State<SongScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             orientation == Orientation.portrait
-                                ? SizedBox(
-                                    width: double.infinity,
-                                    child: Container(
-                                      child: _titleWidget,
-                                      padding: EdgeInsets.all(15),
-                                      alignment: Alignment(0.0, 0.0),
-                                      decoration: BoxDecoration(
-                                        border: Border(
-                                          bottom: BorderSide(
-                                            color: Theme.of(context)
-                                                .dividerColor,
-                                          ),
-                                        ),
+                                ? GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _toggleToolbar,
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: Container(
+                                        child: _titleWidget,
+                                        padding: EdgeInsets.all(15),
+                                        alignment: Alignment(0.0, 0.0),
+                                        decoration: BoxDecoration(
+                                            border: Border(
+                                                bottom: BorderSide(
+                                                    color: Theme.of(context)
+                                                        .dividerColor))),
                                       ),
                                     ),
                                   )
@@ -149,11 +166,7 @@ class _SongScreenState extends State<SongScreen> {
                             Expanded(
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  setState(() {
-                                    _showToolbar = !_showToolbar;
-                                  });
-                                },
+                                onTap: _toggleToolbar,
                                 child: AppScrollbar(
                                   builder: (context, controller) => SongBody(
                                     song: widget.song,
@@ -168,7 +181,7 @@ class _SongScreenState extends State<SongScreen> {
                       ),
                     ),
                   ),
-            floatingActionButton: _isMusicSheetAvailable
+            floatingActionButton: _isMusicSheetAvailable && _showToolbar
                 ? FloatingActionButton(
                     onPressed: () {
                       setState(() {
@@ -179,9 +192,8 @@ class _SongScreenState extends State<SongScreen> {
                       });
                     },
                     shape: CircleBorder(),
-                    backgroundColor: Theme.of(context)
-                        .appBarTheme
-                        .backgroundColor,
+                    backgroundColor:
+                        Theme.of(context).appBarTheme.backgroundColor,
                     child: _showMusicSheet
                         ? const Icon(Icons.notes, color: Colors.white)
                         : const Icon(Icons.queue_music, color: Colors.white),
@@ -477,4 +489,106 @@ class _SongBarSpec {
   final VoidCallback onPressed;
   final String? tooltip;
   final Color? iconColor;
+}
+
+/// A tap on the sheet toggles the toolbar. Pans and pinch-zooms still scroll
+/// the sheet, and a double tap is left for the PDF viewer's zoom.
+class _SheetChromeTap extends StatefulWidget {
+  const _SheetChromeTap({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_SheetChromeTap> createState() => _SheetChromeTapState();
+}
+
+class _SheetChromeTapState extends State<_SheetChromeTap> {
+  int? _pointer;
+  Offset? _origin;
+  var _dragged = false;
+  var _pointers = 0;
+  var _taps = 0;
+  Timer? _tapTimer;
+
+  @override
+  void dispose() {
+    _tapTimer?.cancel();
+    super.dispose();
+  }
+
+  void _onDown(PointerDownEvent event) {
+    _pointers++;
+    if (_pointers > 1) {
+      _dragged = true;
+      _cancelTap();
+      return;
+    }
+    _pointer = event.pointer;
+    _origin = event.position;
+    _dragged = false;
+  }
+
+  void _onMove(PointerMoveEvent event) {
+    if (event.pointer != _pointer || _origin == null) {
+      return;
+    }
+    if ((event.position - _origin!).distance > kTouchSlop) {
+      _dragged = true;
+    }
+  }
+
+  void _onUp(PointerUpEvent event) {
+    if (_pointers > 0) {
+      _pointers--;
+    }
+    if (event.pointer != _pointer) {
+      return;
+    }
+    final tapped = !_dragged && _pointers == 0;
+    _pointer = null;
+    _origin = null;
+    if (!tapped) {
+      _cancelTap();
+      return;
+    }
+    _taps++;
+    _tapTimer?.cancel();
+    if (_taps >= 2) {
+      _taps = 0;
+      return;
+    }
+    _tapTimer = Timer(kDoubleTapTimeout, () {
+      _taps = 0;
+      widget.onTap();
+    });
+  }
+
+  void _onCancel(PointerCancelEvent event) {
+    if (_pointers > 0) {
+      _pointers--;
+    }
+    if (event.pointer == _pointer) {
+      _pointer = null;
+      _origin = null;
+      _dragged = true;
+    }
+  }
+
+  void _cancelTap() {
+    _tapTimer?.cancel();
+    _taps = 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: _onDown,
+      onPointerMove: _onMove,
+      onPointerUp: _onUp,
+      onPointerCancel: _onCancel,
+      child: widget.child,
+    );
+  }
 }
