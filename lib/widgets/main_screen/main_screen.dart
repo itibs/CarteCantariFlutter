@@ -462,13 +462,14 @@ class _MainScreenState extends State<MainScreen> {
         ],
       ),
       body: SafeArea(
-        // Portrait already clears the status bar via the app bar. In
-        // landscape the camera cutout and the system home bar sit on the
-        // sides and bottom, and the list was drawing underneath them.
+        // The app bar already clears the status bar. In landscape the
+        // camera cutout sits on the side. The system home buttons cover
+        // the bottom in both orientations, so the list stays above them
+        // and the rows remain tappable.
         top: false,
         left: landscape,
         right: landscape,
-        bottom: landscape,
+        bottom: true,
         child: Column(
           children: <Widget>[
             Padding(
