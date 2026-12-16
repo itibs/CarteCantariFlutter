@@ -87,15 +87,21 @@ class BookMobileRepository implements IBookRepository {
     } catch (e) {}
   }
 
-  /// Fetches only songs modified since [lastSync] (epoch milliseconds), merges
+  /// Fetches songs modified after [lastSync] (epoch milliseconds), merges
   /// them into the locally cached books/songs, persists the result and yields
   /// the merged package. Yields nothing when there are no changes or when the
   /// server can't be reached.
+  ///
+  /// The server comparison is inclusive (`last_modified >= modifiedSince`).
+  /// [lastSync] is the newest timestamp already stored, so the request uses
+  /// the next millisecond. A batch stamped in that same millisecond is kept
+  /// locally and is not downloaded again on the next open.
   Stream<BookPackage> syncModifiedFromServer(int lastSync) async* {
+    final modifiedSince = lastSync + 1;
     List<Book> serverBooks;
     try {
-      serverBooks =
-          await _bookServerRepository.fetchBooksFromServer(modifiedSince: lastSync);
+      serverBooks = await _bookServerRepository.fetchBooksFromServer(
+          modifiedSince: modifiedSince);
     } catch (e) {
       // Offline or server error: keep using the local cache.
       return;
@@ -124,7 +130,7 @@ class BookMobileRepository implements IBookRepository {
           fetches.add(_bookServerRepository.fetchBookSongsFromServer(book.id));
         } else if (book.songSummaries.isNotEmpty) {
           fetches.add(_bookServerRepository.fetchBookSongsFromServer(book.id,
-              modifiedSince: lastSync));
+              modifiedSince: modifiedSince));
         }
       }
       fetched = FetchedSongs.merge(await Future.wait(fetches));
