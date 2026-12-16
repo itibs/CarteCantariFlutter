@@ -247,6 +247,8 @@ void main() {
       final packages = await buildRepository().syncModifiedFromServer(1000).toList();
 
       expect(packages, isEmpty);
+      verify(() => serverRepository.fetchBooksFromServer(modifiedSince: 1001))
+          .called(1);
       verifyNever(() => serverRepository.fetchBookSongsFromServer(any(),
           modifiedSince: any(named: 'modifiedSince')));
       expect(await storedCheckpoint(), 1000);
@@ -317,12 +319,13 @@ void main() {
       await prefs.setInt(PREFS_LAST_SYNC_TIMESTAMP, 2000);
 
       final modified = makeSong('CC', 1, text: 'updated');
-      when(() => serverRepository.fetchBooksFromServer(modifiedSince: 2000))
+      // Checkpoint 2000 is already stored, so the inclusive API is queried at 2001.
+      when(() => serverRepository.fetchBooksFromServer(modifiedSince: 2001))
           .thenAnswer((_) async => [
                 makeBook('CC', 'Carte', [modified])
               ]);
       when(() =>
-              serverRepository.fetchBookSongsFromServer('CC', modifiedSince: 2000))
+              serverRepository.fetchBookSongsFromServer('CC', modifiedSince: 2001))
           .thenAnswer((_) async => fetched([modified], maxLastModified: 5000));
 
       final packages = await buildRepository().getBookPackage().toList();
