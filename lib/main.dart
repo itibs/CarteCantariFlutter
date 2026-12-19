@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 
 import 'blocs/theme/theme_bloc.dart';
 import 'widgets/common/web_content_frame.dart';
+import 'widgets/common/web_page_transitions.dart';
 import 'widgets/main_screen/main_screen.dart';
 
 void main() {
@@ -87,7 +88,10 @@ class MyApp extends StatelessWidget {
               navigatorKey: _navigatorKey,
               navigatorObservers: [_popupObserver],
               title: 'Carte Cantari',
-              theme: state.themeData,
+              theme: kIsWeb
+                  ? state.themeData
+                      .copyWith(pageTransitionsTheme: webPageTransitionsTheme)
+                  : state.themeData,
               debugShowCheckedModeBanner: false,
               builder: (context, child) {
                 final content = child ?? const SizedBox.shrink();
