@@ -58,6 +58,7 @@ class MyApp extends StatelessWidget {
   final AuthCubit authCubit;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final DismissiblePopupObserver _popupObserver = DismissiblePopupObserver();
+  final WebMenuController _webMenu = WebMenuController();
 
   MyApp({
     Key? key,
@@ -96,11 +97,14 @@ class MyApp extends StatelessWidget {
               builder: (context, child) {
                 final content = child ?? const SizedBox.shrink();
                 if (!kIsWeb) return content;
-                return WebAppFrame(
-                  observer: _popupObserver,
-                  onGutterTap: () =>
-                      _popupObserver.dismissIfPopup(_navigatorKey.currentState),
-                  child: content,
+                return WebMenuScope(
+                  controller: _webMenu,
+                  child: WebAppFrame(
+                    observer: _popupObserver,
+                    onGutterTap: () => _popupObserver
+                        .dismissIfPopup(_navigatorKey.currentState),
+                    child: content,
+                  ),
                 );
               },
               home: MainScreen(),

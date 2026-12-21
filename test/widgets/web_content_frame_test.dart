@@ -199,4 +199,110 @@ void main() {
     await tester.pump();
     expect(find.byKey(WebContentFrame.gutterKey), findsOneWidget);
   });
+
+  testWidgets('a wide window reserves room for a side menu', (tester) async {
+    const pageKey = Key('page');
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => WebContentFrame(
+          maxWidth: kMaxWebContentWidth,
+          reserveSideMenu: true,
+          onGutterTap: () {},
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const SizedBox.expand(key: pageKey),
+      ),
+    );
+
+    expect(
+      tester.getSize(find.byKey(pageKey)).width,
+      kMaxWebContentWidth + kWebSideMenuRailWidth,
+    );
+  });
+
+  testWidgets('a phone-width window keeps the page column', (tester) async {
+    const pageKey = Key('page');
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => WebContentFrame(
+          maxWidth: kMaxWebContentWidth,
+          reserveSideMenu: true,
+          onGutterTap: () {},
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: const SizedBox.expand(key: pageKey),
+      ),
+    );
+
+    expect(tester.getSize(find.byKey(pageKey)).width, kMaxWebContentWidth);
+  });
+
+  testWidgets('opening the menu extends it to the left', (tester) async {
+    const pageKey = Key('page');
+    await tester.binding.setSurfaceSize(const Size(1600, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    Future<void> pump(double menuWidth) {
+      return tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => WebContentFrame(
+            maxWidth: kMaxWebContentWidth,
+            reserveSideMenu: true,
+            sideMenuWidth: menuWidth,
+            onGutterTap: () {},
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: const SizedBox.expand(key: pageKey),
+        ),
+      );
+    }
+
+    await pump(kWebSideMenuRailWidth);
+    final collapsed = tester.getRect(find.byKey(pageKey));
+    await pump(kWebSideMenuWidth);
+    final expanded = tester.getRect(find.byKey(pageKey));
+
+    expect(expanded.right, closeTo(collapsed.right, 0.1));
+    expect(expanded.left, lessThan(collapsed.left - 100));
+    expect(
+      expanded.width - collapsed.width,
+      closeTo(kWebSideMenuWidth - kWebSideMenuRailWidth, 0.1),
+    );
+  });
+
+  testWidgets('a pinned menu sits beside the page', (tester) async {
+    const menuKey = Key('menu');
+    const pageKey = Key('page');
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: WebHomeLayout(
+          pinned: true,
+          menu: ColoredBox(
+            key: menuKey,
+            color: Color(0xFF003366),
+            child: SizedBox.expand(child: Text('Menu')),
+          ),
+          page: ColoredBox(
+            key: pageKey,
+            color: Color(0xFFFFFFFF),
+            child: SizedBox.expand(child: Text('Songs')),
+          ),
+        ),
+      ),
+    );
+
+    final menu = tester.getRect(find.byKey(menuKey));
+    final songs = tester.getRect(find.byKey(pageKey));
+    expect(menu.right, lessThanOrEqualTo(songs.left + 1));
+    expect(menu.width, kWebSideMenuWidth);
+    expect(songs.left, greaterThanOrEqualTo(menu.right - 1));
+    expect(find.text('Menu'), findsOneWidget);
+    expect(find.text('Songs'), findsOneWidget);
+  });
 }

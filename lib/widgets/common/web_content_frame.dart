@@ -9,6 +9,82 @@ import 'package:flutter/material.dart';
 /// zooming in shrinks the logical viewport, letting the column grow to fill it.
 const double kMaxWebContentWidth = 720;
 
+/// Width of the menu when it is open beside the page.
+const double kWebSideMenuWidth = 304;
+
+/// Width of the icon rail shown while the menu is collapsed.
+const double kWebSideMenuRailWidth = 72;
+
+/// Viewports this wide get the menu beside the page. Narrower windows, including
+/// a phone-sized browser, keep the menu as a drawer over the page.
+const double kWebPinnedMenuMinWidth = 960;
+
+/// Column width while the menu is collapsed. Opening the menu grows the column
+/// to the left, so this cap stays the collapsed size.
+double webFrameContentCap({
+  required double viewportWidth,
+  required double maxWidth,
+  required bool reserveSideMenu,
+}) {
+  if (reserveSideMenu && viewportWidth >= kWebPinnedMenuMinWidth) {
+    return maxWidth + kWebSideMenuRailWidth;
+  }
+  return maxWidth;
+}
+
+/// Open or collapsed state of the web side menu. The frame and the page both
+/// read it so the column can grow left without moving the song list.
+class WebMenuController extends ChangeNotifier {
+  bool expanded = false;
+
+  double get width => expanded ? kWebSideMenuWidth : kWebSideMenuRailWidth;
+
+  void toggle() {
+    expanded = !expanded;
+    notifyListeners();
+  }
+}
+
+class WebMenuScope extends InheritedNotifier<WebMenuController> {
+  const WebMenuScope({
+    Key? key,
+    required WebMenuController controller,
+    required Widget child,
+  }) : super(key: key, notifier: controller, child: child);
+
+  static WebMenuController? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<WebMenuScope>()?.notifier;
+  }
+}
+
+/// Puts [menu] beside [page] when [pinned], and returns [page] alone otherwise.
+class WebHomeLayout extends StatelessWidget {
+  final bool pinned;
+  final double menuWidth;
+  final Widget menu;
+  final Widget page;
+
+  const WebHomeLayout({
+    Key? key,
+    required this.pinned,
+    required this.menu,
+    required this.page,
+    this.menuWidth = kWebSideMenuWidth,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!pinned) return page;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(width: menuWidth, child: menu),
+        Expanded(child: page),
+      ],
+    );
+  }
+}
+
 /// Remembers whether the navigator's top route is a popup that closes when
 /// the user taps outside it.
 class DismissiblePopupObserver extends NavigatorObserver {
@@ -144,8 +220,11 @@ class _WebAppFrameState extends State<WebAppFrame> {
 
   @override
   Widget build(BuildContext context) {
+    final menu = WebMenuScope.maybeOf(context);
     final frame = WebContentFrame(
       maxWidth: widget.maxWidth,
+      reserveSideMenu: true,
+      sideMenuWidth: menu?.width ?? kWebSideMenuRailWidth,
       onGutterTap: widget.onGutterTap,
       child: widget.child,
     );
@@ -166,6 +245,31 @@ class _WebAppFrameState extends State<WebAppFrame> {
   }
 }
 
+Widget _columnChrome({
+  required Color color,
+  required Color borderColor,
+  required Color shadowColor,
+  required bool isDark,
+  required Widget child,
+}) {
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      color: color,
+      border: Border.symmetric(
+        vertical: BorderSide(color: borderColor),
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: shadowColor,
+          blurRadius: 24,
+          spreadRadius: isDark ? 1 : 0,
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
 /// Centers [child] in a capped column on wide windows, with a gutter on each
 /// side. Taps on that gutter call [onGutterTap], because popup routes only
 /// cover the column and would otherwise stay open.
@@ -174,6 +278,12 @@ class WebContentFrame extends StatelessWidget {
   final VoidCallback onGutterTap;
   final double maxWidth;
   final bool fullBleed;
+
+  /// When true, wide viewports keep a side menu beside the page.
+  final bool reserveSideMenu;
+
+  /// Current menu width. The column grows to the left as this increases.
+  final double sideMenuWidth;
 
   /// Marks the side panels so tests can tell the column from a full-window route.
   static const Key gutterKey = Key('web-content-gutter');
@@ -184,6 +294,8 @@ class WebContentFrame extends StatelessWidget {
     required this.onGutterTap,
     this.maxWidth = kMaxWebContentWidth,
     this.fullBleed = false,
+    this.reserveSideMenu = false,
+    this.sideMenuWidth = kWebSideMenuRailWidth,
   }) : super(key: key);
 
   @override
@@ -191,9 +303,31 @@ class WebContentFrame extends StatelessWidget {
     if (fullBleed) return child;
     return LayoutBuilder(
       builder: (context, constraints) {
+        final menuOpen =
+            reserveSideMenu && constraints.maxWidth >= kWebPinnedMenuMinWidth;
+        final menuWidth = menuOpen
+            ? sideMenuWidth.clamp(kWebSideMenuRailWidth, kWebSideMenuWidth)
+            : 0.0;
+        final cap = menuOpen
+            ? maxWidth + menuWidth
+            : webFrameContentCap(
+                viewportWidth: constraints.maxWidth,
+                maxWidth: maxWidth,
+                reserveSideMenu: reserveSideMenu,
+              );
         // No gutter to show on narrow windows; return the content untouched so
         // small/mobile-sized browser windows behave normally.
-        if (constraints.maxWidth <= maxWidth) return child;
+        if (constraints.maxWidth <=
+            (menuOpen ? maxWidth + kWebSideMenuRailWidth : cap)) {
+          return child;
+        }
+        final collapsedSpan = maxWidth + kWebSideMenuRailWidth;
+        var rightGutter =
+            menuOpen ? (constraints.maxWidth - collapsedSpan) / 2 : null;
+        if (rightGutter != null && rightGutter + cap > constraints.maxWidth) {
+          final overflow = rightGutter + cap - constraints.maxWidth;
+          rightGutter = rightGutter > overflow ? rightGutter - overflow : 0;
+        }
 
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
@@ -231,27 +365,33 @@ class WebContentFrame extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: (_) => onGutterTap(),
               ),
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
+              if (rightGutter == null)
+                Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: cap),
+                    child: _columnChrome(
                       color: theme.scaffoldBackgroundColor,
-                      border: Border.symmetric(
-                        vertical: BorderSide(color: borderColor),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: shadowColor,
-                          blurRadius: 24,
-                          spreadRadius: isDark ? 1 : 0,
-                        ),
-                      ],
+                      borderColor: borderColor,
+                      shadowColor: shadowColor,
+                      isDark: isDark,
+                      child: child,
                     ),
+                  ),
+                )
+              else
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: rightGutter,
+                  width: cap,
+                  child: _columnChrome(
+                    color: theme.scaffoldBackgroundColor,
+                    borderColor: borderColor,
+                    shadowColor: shadowColor,
+                    isDark: isDark,
                     child: child,
                   ),
                 ),
-              ),
             ],
           ),
         );
