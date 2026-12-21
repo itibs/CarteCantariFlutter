@@ -5,6 +5,7 @@ import 'package:ccc_flutter/models/song_history_entry.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/songs_history_service.dart';
 import 'package:ccc_flutter/widgets/common/search_box.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/songs_history_screen/songs_history_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -92,7 +93,7 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
             child: IconButton(
               icon: Icon(Icons.home),
               onPressed: () {
-                Navigator.popUntil(context, ModalRoute.withName('/'));
+                WebSectionNavigation.goHome(context);
               },
               iconSize: 30.0,
             ),

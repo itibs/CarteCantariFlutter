@@ -76,6 +76,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final DismissiblePopupObserver _popupObserver = DismissiblePopupObserver();
+  final WebMenuController _webMenu = WebMenuController();
 
   @override
   Widget build(BuildContext context) {
@@ -105,11 +106,14 @@ class _MyAppState extends State<MyApp> {
               builder: (context, child) {
                 final content = child ?? const SizedBox.shrink();
                 if (!kIsWeb) return content;
-                return WebAppFrame(
-                  observer: _popupObserver,
-                  onGutterTap: () =>
-                      _popupObserver.dismissIfPopup(_navigatorKey.currentState),
-                  child: content,
+                return WebMenuScope(
+                  controller: _webMenu,
+                  child: WebAppFrame(
+                    observer: _popupObserver,
+                    onGutterTap: () => _popupObserver
+                        .dismissIfPopup(_navigatorKey.currentState),
+                    child: content,
+                  ),
                 );
               },
               home: MainScreen(),
