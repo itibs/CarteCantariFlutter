@@ -65,8 +65,9 @@ class SongMediaSession {
     final handler = _handler;
     if (handler != null) {
       await handler.unbind();
-      // Idle tells audio_service to drop the media notification. stop()
-      // publishes idle again in case a late player event raced the unbind.
+      // Idle deactivates the media session. stop() publishes idle again in
+      // case a late player event raced the unbind. The native dismiss then
+      // leaves the foreground service so the status-bar controls can go away.
       await handler.stop();
     }
     await _dismissMediaNotification();

@@ -34,6 +34,18 @@ void main() {
     expect(activity, contains('AudioServiceActivity'));
     expect(activity, contains('ensureNotificationPermission'));
     expect(activity, contains('dismissSongMediaNotification'));
+    expect(activity, contains('SongMediaForeground.leaveAndRemoveNotification'));
     expect(activity, contains('POST_NOTIFICATIONS'));
+  });
+
+  test('Hiding the player leaves the audio foreground service', () {
+    final helper = File(
+      'android/app/src/main/kotlin/ro/ber/ccc_flutter/SongMediaForeground.kt',
+    ).readAsStringSync();
+
+    expect(helper, contains('STOP_FOREGROUND_REMOVE'));
+    expect(helper, contains('notificationCreated'));
+    expect(helper, contains('wakeLock'));
+    expect(helper, contains('catch (_: Throwable)'));
   });
 }

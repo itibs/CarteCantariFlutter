@@ -49,9 +49,16 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun dismissSongMediaNotification() {
-        // audio_service posts the media controls under this fixed id.
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.cancel(AUDIO_SERVICE_NOTIFICATION_ID)
+        try {
+            // Idle alone leaves audio_service in the foreground while
+            // androidStopForegroundOnPause is false, and Android ignores a cancel
+            // of that foreground notification. Leave the foreground first.
+            SongMediaForeground.leaveAndRemoveNotification()
+            val manager = getSystemService(NotificationManager::class.java)
+            manager?.cancel(AUDIO_SERVICE_NOTIFICATION_ID)
+        } catch (_: Throwable) {
+            // Closing the player must succeed even if the notification is already gone.
+        }
     }
 
     companion object {
