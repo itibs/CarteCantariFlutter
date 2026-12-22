@@ -9,22 +9,36 @@ class SongsHistoryList extends StatelessWidget {
   final Map<String, Song> songById;
   final List<SongsHistoryEntry> songsHistory;
 
-  SongsHistoryList({required songsHistory, required this.onTap, required this.songById}) :
-    songsHistory = songsHistory.where((entry) => songById.containsKey(entry.songId)).toList(growable: false);
+  SongsHistoryList(
+      {required songsHistory, required this.onTap, required this.songById})
+      : songsHistory = songsHistory
+            .where((entry) => songById.containsKey(entry.songId))
+            .toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    return AppScrollbar(
-      builder: (context, controller) => ListView.builder(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-          itemCount: songsHistory.length,
-          itemBuilder: (context, i) {
-            final index = i;
-            return _buildRow(songsHistory[index], isDark);
-          }),
+    return SafeArea(
+      // Side insets are only needed in landscape, where the camera cutout
+      // sits beside the rows. The home buttons cover the bottom in both
+      // orientations.
+      top: false,
+      left: landscape,
+      right: landscape,
+      bottom: true,
+      child: AppScrollbar(
+        builder: (context, controller) => ListView.builder(
+            controller: controller,
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+            itemCount: songsHistory.length,
+            itemBuilder: (context, i) {
+              final index = i;
+              return _buildRow(songsHistory[index], isDark);
+            }),
+      ),
     );
   }
 
@@ -49,11 +63,11 @@ class SongsHistoryList extends StatelessWidget {
 
     Widget txtTitle = Flexible(
         child: Text(
-          song.title,
-          style: songTitleFont,
-          overflow: TextOverflow.fade,
-          softWrap: false,
-        ));
+      song.title,
+      style: songTitleFont,
+      overflow: TextOverflow.fade,
+      softWrap: false,
+    ));
 
     Widget txtDateAccessed = Text(
       entry.getHumanReadableDateAdded(),

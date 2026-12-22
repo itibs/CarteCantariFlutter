@@ -50,7 +50,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Map<String, List<Song>> _getFilteredCategories() {
     final filteredCategories = widget.categories.keys
         .where((String category) =>
-            _searchString == "" || getSearchable(category).contains(_searchString))
+            _searchString == "" ||
+            getSearchable(category).contains(_searchString))
         .toList();
 
     return Map.fromIterable(filteredCategories,
@@ -59,6 +60,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -88,43 +92,53 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-            child: Column(
-              verticalDirection: VerticalDirection.up,
-              children: <Widget>[
-                SearchBox(
-                    txtController: _txtController,
-                    onTextChanged: (text) => setState(() {
-                          _searchString = getSearchable(text);
-                        }),
-                    onClear: () => setState(() {
-                          _searchString = "";
-                        })),
-              ],
+      body: SafeArea(
+        // The app bar already clears the status bar. In landscape the
+        // camera cutout sits on the side. The system home buttons cover
+        // the bottom in both orientations, so the list stays above them
+        // and the rows remain tappable.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: true,
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
+              child: Column(
+                verticalDirection: VerticalDirection.up,
+                children: <Widget>[
+                  SearchBox(
+                      txtController: _txtController,
+                      onTextChanged: (text) => setState(() {
+                            _searchString = getSearchable(text);
+                          }),
+                      onClear: () => setState(() {
+                            _searchString = "";
+                          })),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: CategoryList(
-              categories: _getFilteredCategories(),
-              onTap: (String category, List<Song> songs) async {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CategorySongsScreen(
-                        category: category,
-                        songs: songs.toSet(),
-                        bookService: widget.bookService,
-                        setFavorite: widget.setFavorite,
-                      ),
-                    ));
-                return;
-              },
-            ),
-          )
-        ],
+            Expanded(
+              child: CategoryList(
+                categories: _getFilteredCategories(),
+                onTap: (String category, List<Song> songs) async {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CategorySongsScreen(
+                          category: category,
+                          songs: songs.toSet(),
+                          bookService: widget.bookService,
+                          setFavorite: widget.setFavorite,
+                        ),
+                      ));
+                  return;
+                },
+              ),
+            )
+          ],
+        ),
       ),
     );
   }

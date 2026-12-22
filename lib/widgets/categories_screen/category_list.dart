@@ -13,16 +13,27 @@ class CategoryList extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final categoriesList = categories.keys.toList();
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
-    return AppScrollbar(
-      builder: (context, controller) => ListView.builder(
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
-          itemCount: categoriesList.length,
-          itemBuilder: (context, i) {
-            final index = i;
-            return _buildRow(categoriesList[index], isDark);
-          }),
+    return SafeArea(
+      // Side insets are only needed in landscape, where the camera cutout
+      // sits beside the rows. The home buttons cover the bottom in both
+      // orientations.
+      top: false,
+      left: landscape,
+      right: landscape,
+      bottom: true,
+      child: AppScrollbar(
+        builder: (context, controller) => ListView.builder(
+            controller: controller,
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+            itemCount: categoriesList.length,
+            itemBuilder: (context, i) {
+              final index = i;
+              return _buildRow(categoriesList[index], isDark);
+            }),
+      ),
     );
   }
 

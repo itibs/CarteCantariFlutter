@@ -99,8 +99,8 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
   }
 
   Future<void> _shareList(CustomList list) async {
-    final songs = widget.bookService
-        .resolveListSongs(list, widget.songs.toList());
+    final songs =
+        widget.bookService.resolveListSongs(list, widget.songs.toList());
     await shareSongList(songs);
   }
 
@@ -194,6 +194,8 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
   @override
   Widget build(BuildContext context) {
     final lists = _lists;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
 
     return Scaffold(
       appBar: AppBar(
@@ -211,45 +213,55 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
           ),
         ],
       ),
-      body: lists == null
-          ? Center(child: CircularProgressIndicator())
-          : lists.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(Icons.queue_music,
-                            size: 60, color: Theme.of(context).hintColor),
-                        SizedBox(height: 15),
-                        Text(
-                          "Nu ai încă nicio listă.\nApasă + ca să creezi una.",
-                          textAlign: TextAlign.center,
+      body: SafeArea(
+        // The app bar already clears the status bar. In landscape the
+        // camera cutout sits on the side. The system home buttons cover
+        // the bottom in both orientations, so the list stays above them
+        // and the rows remain tappable.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: true,
+        child: lists == null
+            ? Center(child: CircularProgressIndicator())
+            : lists.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(Icons.queue_music,
+                              size: 60, color: Theme.of(context).hintColor),
+                          SizedBox(height: 15),
+                          Text(
+                            "Nu ai încă nicio listă.\nApasă + ca să creezi una.",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Theme.of(context).hintColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    children: <Widget>[
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Text(
+                          "Dacă faci pin la o listă, aceasta va apărea în dropdown-ul de pe ecranul principal de unde selectezi cartea",
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 14,
                             color: Theme.of(context).hintColor,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              : ListView(
-                  children: <Widget>[
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Text(
-                        "Dacă faci pin la o listă, aceasta va apărea în dropdown-ul de pe ecranul principal de unde selectezi cartea",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).hintColor,
-                        ),
                       ),
-                    ),
-                    ...lists.map(_buildListTile),
-                  ],
-                ),
+                      ...lists.map(_buildListTile),
+                    ],
+                  ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _createList,
         shape: CircleBorder(),
