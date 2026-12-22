@@ -229,7 +229,44 @@ void main() {
       final lists = await service.getCustomLists();
       expect(lists.single.songIds, ['JJ1', 'CC1']);
       expect(lists.single.customOrder, isTrue);
+      expect(lists.single.hasCustomOrder, isTrue);
       verify(() => customListsRepository.storeLists(any())).called(1);
+    });
+
+    test('setListUsesCustomOrder keeps the saved song order', () async {
+      final service = buildService({}, customLists: [
+        CustomList(
+            id: '1',
+            name: 'A',
+            songIds: ['JJ1', 'CC1'],
+            customOrder: true,
+            hasCustomOrder: true)
+      ]);
+      await service.getBookPackage().first;
+
+      await service.setListUsesCustomOrder('1', false);
+
+      var lists = await service.getCustomLists();
+      expect(lists.single.customOrder, isFalse);
+      expect(lists.single.hasCustomOrder, isTrue);
+      expect(lists.single.songIds, ['JJ1', 'CC1']);
+      expect(
+        service
+            .resolveListSongs(lists.single, service.allSongSummaries)
+            .map((s) => s.id),
+        ['CC1', 'JJ1'],
+      );
+
+      await service.setListUsesCustomOrder('1', true);
+
+      lists = await service.getCustomLists();
+      expect(lists.single.customOrder, isTrue);
+      expect(
+        service
+            .resolveListSongs(lists.single, service.allSongSummaries)
+            .map((s) => s.id),
+        ['JJ1', 'CC1'],
+      );
     });
 
     test('removeSongFromList removes the song id', () async {

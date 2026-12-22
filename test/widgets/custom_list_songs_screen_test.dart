@@ -197,4 +197,60 @@ void main() {
 
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
   });
+
+  testWidgets('order toggle restores default order and the saved custom order',
+      (tester) async {
+    await service.setListSongOrder('1', ['JJ1', 'CC1']);
+
+    await tester.pumpWidget(wrap(CustomListSongsScreen(
+      list: list,
+      songs: {
+        fullSong('CC', 1, 'Alpha'),
+        fullSong('JJ', 1, 'Gamma'),
+      },
+      bookService: service,
+      setFavorite: (_, __) {},
+    )));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+    expect(find.text('Ordinea cărții'), findsOneWidget);
+    expect(find.text('Ordine personalizată'), findsOneWidget);
+
+    await tester.tap(find.text('Ordinea cărții'));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Alpha', 'Gamma']);
+    expect(list.customOrder, isFalse);
+    expect(list.hasCustomOrder, isTrue);
+    expect(list.songIds, ['JJ1', 'CC1']);
+
+    await tester.tap(find.text('Ordine personalizată'));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+    expect(list.customOrder, isTrue);
+
+    await tester.tap(find.text('Ordinea cărții'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(wrap(CustomListSongsScreen(
+      list: list,
+      songs: {
+        fullSong('CC', 1, 'Alpha'),
+        fullSong('JJ', 1, 'Gamma'),
+      },
+      bookService: service,
+      setFavorite: (_, __) {},
+    )));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Alpha', 'Gamma']);
+
+    await tester.tap(find.text('Ordine personalizată'));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+  });
 }

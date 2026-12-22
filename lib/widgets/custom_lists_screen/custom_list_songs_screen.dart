@@ -61,9 +61,19 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     await shareSongList(_listSongs);
   }
 
-  void _toggleReorder() {
+  Future<void> _toggleReorder() async {
+    if (!_reordering &&
+        widget.list.hasCustomOrder &&
+        !widget.list.customOrder) {
+      await widget.bookService.setListUsesCustomOrder(widget.list.id, true);
+    }
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _reordering = !_reordering;
+      _listSongs =
+          widget.bookService.resolveListSongs(widget.list, _catalog());
     });
   }
 
@@ -75,6 +85,45 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     await widget.bookService.setListSongOrder(
       widget.list.id,
       _listSongs.map((s) => s.id).toList(),
+    );
+  }
+
+  Future<void> _setUsesCustomOrder(bool useCustomOrder) async {
+    if (_reordering || widget.list.customOrder == useCustomOrder) {
+      return;
+    }
+    await widget.bookService
+        .setListUsesCustomOrder(widget.list.id, useCustomOrder);
+    if (!mounted) {
+      return;
+    }
+    _resolveSongs();
+  }
+
+  Widget _orderToggle() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: SegmentedButton<bool>(
+        segments: <ButtonSegment<bool>>[
+          const ButtonSegment<bool>(
+            value: false,
+            label: Text('Ordinea cărții'),
+            tooltip: 'Ordinea din carte',
+          ),
+          ButtonSegment<bool>(
+            value: true,
+            label: const Text('Ordine personalizată'),
+            tooltip: widget.list.hasCustomOrder
+                ? 'Ordinea salvată'
+                : 'Reordonează cântările pentru a salva o ordine',
+            enabled: widget.list.hasCustomOrder,
+          ),
+        ],
+        selected: <bool>{widget.list.customOrder},
+        onSelectionChanged: (selection) {
+          _setUsesCustomOrder(selection.first);
+        },
+      ),
     );
   }
 
@@ -137,6 +186,7 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
             )
           : Column(
               children: <Widget>[
+                if (_listSongs.length > 1 && !_reordering) _orderToggle(),
                 if (_reordering)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
