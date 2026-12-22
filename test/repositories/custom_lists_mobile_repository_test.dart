@@ -28,7 +28,12 @@ void main() {
   test('stores and retrieves lists', () async {
     final repo = buildRepo();
     await repo.storeLists([
-      CustomList(id: '1', name: 'Seara', songIds: ['CC1'], pinned: true),
+      CustomList(
+          id: '1',
+          name: 'Seara',
+          songIds: ['CC1'],
+          pinned: true,
+          customOrder: true),
       CustomList(id: '2', name: 'Tineret'),
     ]);
 
@@ -38,8 +43,10 @@ void main() {
     expect(restored[0].name, 'Seara');
     expect(restored[0].songIds, ['CC1']);
     expect(restored[0].pinned, isTrue);
+    expect(restored[0].customOrder, isTrue);
     expect(restored[1].id, '2');
     expect(restored[1].pinned, isFalse);
+    expect(restored[1].customOrder, isFalse);
   });
 
   test('overwrites previously stored lists', () async {

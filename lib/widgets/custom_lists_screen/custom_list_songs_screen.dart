@@ -31,6 +31,7 @@ class CustomListSongsScreen extends StatefulWidget {
 
 class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
   List<SongSummary> _listSongs = [];
+  bool _reordering = false;
 
   @override
   void initState() {
@@ -38,10 +39,14 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     _resolveSongs();
   }
 
+  List<SongSummary> _catalog() {
+    return widget.bookService.catalogForLists(widget.songs);
+  }
+
   void _resolveSongs() {
     setState(() {
-      _listSongs = widget.bookService
-          .resolveListSongs(widget.list, widget.songs.toList());
+      _listSongs =
+          widget.bookService.resolveListSongs(widget.list, _catalog());
     });
   }
 
@@ -56,6 +61,23 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     await shareSongList(_listSongs);
   }
 
+  void _toggleReorder() {
+    setState(() {
+      _reordering = !_reordering;
+    });
+  }
+
+  Future<void> _onReorder(int oldIndex, int newIndex) async {
+    setState(() {
+      final song = _listSongs.removeAt(oldIndex);
+      _listSongs.insert(newIndex, song);
+    });
+    await widget.bookService.setListSongOrder(
+      widget.list.id,
+      _listSongs.map((s) => s.id).toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -65,7 +87,14 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
-          if (_listSongs.isNotEmpty)
+          if (_listSongs.length > 1)
+            IconButton(
+              tooltip: _reordering ? 'Gata' : 'Reordonează',
+              icon: Icon(_reordering ? Icons.check : Icons.reorder),
+              onPressed: _toggleReorder,
+              iconSize: 30.0,
+            ),
+          if (_listSongs.isNotEmpty && !_reordering)
             IconButton(
               tooltip: 'Distribuie',
               icon: Icon(Icons.share),
@@ -108,10 +137,22 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
             )
           : Column(
               children: <Widget>[
+                if (_reordering)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      "Trage cântările pentru a le pune în ordinea dorită.",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).hintColor,
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: SongList(
                     songs: _listSongs,
-                    onRemove: _removeSong,
+                    onRemove: _reordering ? null : _removeSong,
+                    onReorder: _reordering ? _onReorder : null,
                     onTap: (SongSummary song) async {
                       Navigator.push(
                           context,

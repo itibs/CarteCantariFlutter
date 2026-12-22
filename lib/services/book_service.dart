@@ -29,6 +29,9 @@ class BookService {
   /// Full songs from the latest book package.
   Future<Set<Song>>? _songsFuture;
 
+  /// Song summaries in the same order as "Toate cântările" / favorites.
+  List<SongSummary> _allSongSummaries = [];
+
   BookService(
       {IBookRepository? bookRepository,
       IFavoritesRepository? favoritesRepository,
@@ -80,6 +83,7 @@ class BookService {
       final allSongs =
           realBooks.map((b) => b.songSummaries).expand((l) => l).toList();
       _songsFuture = bookPackage.songs;
+      _allSongSummaries = allSongs;
       final favSongs = allSongs
           .where((s) => favorites.contains(s.id) || favorites.contains(s.idV1))
           .toList();
@@ -130,6 +134,10 @@ class BookService {
 
   /// Full songs loaded with the book package. Empty until the first load.
   Future<Set<Song>> get allSongs => _songsFuture ?? Future.value(<Song>{});
+
+  /// Song summaries in app order (books concatenated, each book sorted).
+  /// Empty until the first [getBookPackage] load.
+  List<SongSummary> get allSongSummaries => _allSongSummaries;
 
   Future<CustomList> createList(String name) async {
     await _ensureCustomListsLoaded();
@@ -188,6 +196,20 @@ class BookService {
     await _persistCustomLists();
   }
 
+  /// Turns on a user-chosen order and stores [songIds] as that order.
+  Future<void> setListSongOrder(String listId, List<String> songIds) async {
+    await _ensureCustomListsLoaded();
+    final list = _customLists!.where((l) => l.id == listId).toList();
+    if (list.isEmpty) {
+      return;
+    }
+    list.first.songIds
+      ..clear()
+      ..addAll(songIds);
+    list.first.customOrder = true;
+    await _persistCustomLists();
+  }
+
   Future<void> _persistCustomLists() async {
     await _customListsRepository.storeLists(_customLists!);
     SyncService.instance?.notifyLocalChange();
@@ -201,14 +223,31 @@ class BookService {
         .toSet();
   }
 
-  /// Resolves a custom list's song ids to summaries, preserving list order.
+  /// Resolves a custom list's song ids to summaries.
+  ///
+  /// Default order follows [allSongs], the same way favorites are built.
+  /// When [CustomList.customOrder] is set, the stored [CustomList.songIds]
+  /// order is kept.
   List<SongSummary> resolveListSongs(
       CustomList list, List<SongSummary> allSongs) {
-    final songsById = {for (var s in allSongs) s.id: s};
-    return list.songIds
-        .map((id) => songsById[id])
-        .whereType<SongSummary>()
-        .toList();
+    if (list.customOrder) {
+      final songsById = {for (var s in allSongs) s.id: s};
+      return list.songIds
+          .map((id) => songsById[id])
+          .whereType<SongSummary>()
+          .toList();
+    }
+    final ids = list.songIds.toSet();
+    return allSongs.where((s) => ids.contains(s.id)).toList();
+  }
+
+  /// Catalog used to resolve custom lists: app order when books are loaded,
+  /// otherwise [fallback] (for example the songs set on a list screen).
+  List<SongSummary> catalogForLists(Iterable<SongSummary> fallback) {
+    if (_allSongSummaries.isNotEmpty) {
+      return _allSongSummaries;
+    }
+    return fallback.toList();
   }
 
   /// Virtual books for the pinned custom lists (home dropdown).
