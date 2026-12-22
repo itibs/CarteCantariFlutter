@@ -49,15 +49,13 @@ void main() {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   final ThemeBloc themeBloc;
   final ShowKeySignaturesCubit showKeySignaturesCubit;
   final ShowPlayHistoryCubit showPlayHistoryCubit;
   final AllowJubilateMusicSheetsCubit allowJubilateCubit;
   final AllowCorMusicSheetsCubit allowCorCubit;
   final AuthCubit authCubit;
-  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  final DismissiblePopupObserver _popupObserver = DismissiblePopupObserver();
 
   MyApp({
     Key? key,
@@ -70,19 +68,28 @@ class MyApp extends StatelessWidget {
   }) : super(key: key);
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final DismissiblePopupObserver _popupObserver = DismissiblePopupObserver();
+
+  @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider.value(value: themeBloc),
-        BlocProvider.value(value: showKeySignaturesCubit),
-        BlocProvider.value(value: showPlayHistoryCubit),
-        BlocProvider.value(value: allowJubilateCubit),
-        BlocProvider.value(value: allowCorCubit),
-        BlocProvider.value(value: authCubit),
+        BlocProvider.value(value: widget.themeBloc),
+        BlocProvider.value(value: widget.showKeySignaturesCubit),
+        BlocProvider.value(value: widget.showPlayHistoryCubit),
+        BlocProvider.value(value: widget.allowJubilateCubit),
+        BlocProvider.value(value: widget.allowCorCubit),
+        BlocProvider.value(value: widget.authCubit),
       ],
       child: Provider(
         create: (context) => PitchSoundService(),
         child: BlocBuilder<ThemeBloc, ThemeState>(
+          bloc: widget.themeBloc,
           builder: (context, state) {
             return MaterialApp(
               navigatorKey: _navigatorKey,
