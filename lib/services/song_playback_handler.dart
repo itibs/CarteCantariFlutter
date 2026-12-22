@@ -56,16 +56,21 @@ class SongPlaybackHandler extends BaseAudioHandler with SeekHandler {
   AudioPlayer? _player;
   StreamSubscription<PlaybackEvent>? _eventSub;
   StreamSubscription<Duration?>? _durationSub;
+  int _bindGeneration = 0;
 
   AudioPlayer? get player => _player;
 
   Future<void> bind(AudioPlayer player, MediaItem item) async {
     await unbind();
+    final generation = ++_bindGeneration;
     _player = player;
     mediaItem.add(item);
     _eventSub = player.playbackEventStream.listen(
-      (_) => _broadcastState(),
+      (_) => _broadcastState(generation),
       onError: (Object _, StackTrace __) {
+        if (generation != _bindGeneration) {
+          return;
+        }
         playbackState.add(
           playbackState.value.copyWith(
             processingState: AudioProcessingState.error,
@@ -75,32 +80,32 @@ class SongPlaybackHandler extends BaseAudioHandler with SeekHandler {
       },
     );
     _durationSub = player.durationStream.listen((duration) {
+      if (generation != _bindGeneration) {
+        return;
+      }
       final current = mediaItem.value;
       if (current != null && duration != null) {
         mediaItem.add(current.copyWith(duration: duration));
       }
     });
-    _broadcastState();
+    _broadcastState(generation);
   }
 
   Future<void> unbind() async {
+    _bindGeneration++;
     await _eventSub?.cancel();
     await _durationSub?.cancel();
-    _eventSub = null;
-    _durationSub = null;
-    _player = null;
-    mediaItem.add(null);
-    playbackState.add(
-      PlaybackState(
-        processingState: AudioProcessingState.idle,
-        playing: false,
-      ),
-    );
+    _clearSession();
   }
 
   void unbindSync() {
+    _bindGeneration++;
     _eventSub?.cancel();
     _durationSub?.cancel();
+    _clearSession();
+  }
+
+  void _clearSession() {
     _eventSub = null;
     _durationSub = null;
     _player = null;
@@ -145,9 +150,9 @@ class SongPlaybackHandler extends BaseAudioHandler with SeekHandler {
     await super.stop();
   }
 
-  void _broadcastState() {
+  void _broadcastState(int generation) {
     final player = _player;
-    if (player == null) {
+    if (player == null || generation != _bindGeneration) {
       return;
     }
     playbackState.add(

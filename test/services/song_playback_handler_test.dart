@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/services/song_media_session.dart';
@@ -152,6 +154,30 @@ void main() {
       verifyNever(() => player.pause());
       verifyNever(() => player.play());
       expect(handler.mediaItem.value, isNull);
+      expect(handler.playbackState.value.processingState,
+          AudioProcessingState.idle);
+      expect(handler.playbackState.value.playing, isFalse);
+      expect(handler.playbackState.value.controls, isEmpty);
+    });
+
+    test('a late player event after unbind does not restore media controls',
+        () async {
+      final events = StreamController<PlaybackEvent>.broadcast();
+      addTearDown(events.close);
+      when(() => player.playbackEventStream).thenAnswer((_) => events.stream);
+      when(() => player.playing).thenReturn(true);
+
+      await handler.bind(player, mediaItemForSong(_song()));
+      expect(handler.playbackState.value.controls, [MediaControl.pause]);
+
+      await handler.unbind();
+      events.add(PlaybackEvent());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(handler.mediaItem.value, isNull);
+      expect(handler.playbackState.value.processingState,
+          AudioProcessingState.idle);
+      expect(handler.playbackState.value.controls, isEmpty);
     });
   });
 

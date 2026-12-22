@@ -274,9 +274,9 @@ class _SongScreenState extends State<SongScreen> {
 
   Future<void> _closeAudioBar() async {
     try {
-      await SongMediaSession.instance.detach();
       await _songAudioPlayer?.pause();
       await _songAudioPlayer?.stop();
+      await SongMediaSession.instance.detach();
     } catch (_) {}
     if (mounted) {
       setState(() {

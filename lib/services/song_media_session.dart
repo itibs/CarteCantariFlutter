@@ -63,14 +63,18 @@ class SongMediaSession {
 
   Future<void> detach() async {
     final handler = _handler;
-    if (handler == null) {
-      return;
+    if (handler != null) {
+      await handler.unbind();
+      // Idle tells audio_service to drop the media notification. stop()
+      // publishes idle again in case a late player event raced the unbind.
+      await handler.stop();
     }
-    await handler.unbind();
+    await _dismissMediaNotification();
   }
 
   void detachSync() {
     _handler?.unbindSync();
+    _dismissMediaNotification();
   }
 
   Future<void> _ensureNotificationPermission() async {
@@ -78,6 +82,14 @@ class SongMediaSession {
       await _notificationsChannel.invokeMethod('ensureNotificationPermission');
     } catch (_) {
       // In-app playback still works if the permission prompt is unavailable.
+    }
+  }
+
+  Future<void> _dismissMediaNotification() async {
+    try {
+      await _notificationsChannel.invokeMethod('dismissSongMediaNotification');
+    } catch (_) {
+      // The in-app player can still close if the platform channel is missing.
     }
   }
 }

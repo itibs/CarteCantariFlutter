@@ -1,6 +1,7 @@
 package ro.ber.ccc_flutter
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -16,10 +17,15 @@ class MainActivity : AudioServiceActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             NOTIFICATIONS_CHANNEL,
         ).setMethodCallHandler { call, result ->
-            if (call.method == "ensureNotificationPermission") {
-                result.success(ensureNotificationPermission())
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "ensureNotificationPermission" -> {
+                    result.success(ensureNotificationPermission())
+                }
+                "dismissSongMediaNotification" -> {
+                    dismissSongMediaNotification()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
         }
     }
@@ -42,9 +48,16 @@ class MainActivity : AudioServiceActivity() {
         return granted
     }
 
+    private fun dismissSongMediaNotification() {
+        // audio_service posts the media controls under this fixed id.
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.cancel(AUDIO_SERVICE_NOTIFICATION_ID)
+    }
+
     companion object {
         private const val NOTIFICATIONS_CHANNEL =
             "ro.ber.ccc_flutter/notifications"
         private const val NOTIFICATION_PERMISSION_REQUEST = 1001
+        private const val AUDIO_SERVICE_NOTIFICATION_ID = 1124
     }
 }

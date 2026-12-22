@@ -33,6 +33,7 @@ void main() {
 
     expect(activity, contains('AudioServiceActivity'));
     expect(activity, contains('ensureNotificationPermission'));
+    expect(activity, contains('dismissSongMediaNotification'));
     expect(activity, contains('POST_NOTIFICATIONS'));
   });
 }
