@@ -5,6 +5,7 @@ import 'package:ccc_flutter/blocs/settings/allow_jubilate_music_sheets/allow_jub
 import 'blocs/settings/show_key_signatures/show_key_signatures.dart';
 import 'blocs/settings/show_play_history/show_play_history.dart';
 import 'services/pitch_sound_service.dart';
+import 'services/song_media_session.dart';
 import 'services/sync_service.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -17,8 +18,9 @@ import 'widgets/common/web_content_frame.dart';
 import 'widgets/common/web_page_transitions.dart';
 import 'widgets/main_screen/main_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SongMediaSession.instance.init();
 
   // The blocs are created up front (instead of inside the provider tree) so
   // the SyncService can refresh them when remote account data is applied.
