@@ -130,6 +130,9 @@ void main() {
 
     expect(visibleTitles(tester), ['Alpha', 'Gamma']);
     expect(find.byTooltip('Reordonează'), findsOneWidget);
+    expect(find.byTooltip('Ordinea implicită'), findsNothing);
+    expect(find.text('Ordinea cărții'), findsNothing);
+    expect(find.text('Ordine personalizată'), findsNothing);
   });
 
   testWidgets('reorder mode persists a custom order across reopen',
@@ -196,9 +199,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+    expect(find.byTooltip('Ordinea implicită'), findsOneWidget);
   });
 
-  testWidgets('order toggle restores default order and the saved custom order',
+  testWidgets('reset asks for confirmation and returns to catalog order',
       (tester) async {
     await service.setListSongOrder('1', ['JJ1', 'CC1']);
 
@@ -214,25 +218,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
-    expect(find.text('Ordinea cărții'), findsOneWidget);
-    expect(find.text('Ordine personalizată'), findsOneWidget);
+    expect(find.byTooltip('Ordinea implicită'), findsOneWidget);
 
-    await tester.tap(find.text('Ordinea cărții'));
+    await tester.tap(find.byTooltip('Ordinea implicită'));
     await tester.pumpAndSettle();
 
-    expect(visibleTitles(tester), ['Alpha', 'Gamma']);
-    expect(list.customOrder, isFalse);
-    expect(list.hasCustomOrder, isTrue);
-    expect(list.songIds, ['JJ1', 'CC1']);
+    expect(find.text('Ordinea implicită'), findsOneWidget);
+    expect(find.text('Sigur vrei să revii la ordinea implicită a cântărilor?'),
+        findsOneWidget);
 
-    await tester.tap(find.text('Ordine personalizată'));
+    await tester.tap(find.text('Anulează'));
     await tester.pumpAndSettle();
 
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
     expect(list.customOrder, isTrue);
 
-    await tester.tap(find.text('Ordinea cărții'));
+    await tester.tap(find.byTooltip('Ordinea implicită'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Resetează'));
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Alpha', 'Gamma']);
+    expect(list.customOrder, isFalse);
+    expect(find.byTooltip('Ordinea implicită'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(wrap(CustomListSongsScreen(
@@ -247,10 +255,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibleTitles(tester), ['Alpha', 'Gamma']);
-
-    await tester.tap(find.text('Ordine personalizată'));
-    await tester.pumpAndSettle();
-
-    expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+    expect(find.byTooltip('Ordinea implicită'), findsNothing);
   });
 }

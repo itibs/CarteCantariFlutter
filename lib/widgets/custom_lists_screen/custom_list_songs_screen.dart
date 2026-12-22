@@ -61,19 +61,9 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     await shareSongList(_listSongs);
   }
 
-  Future<void> _toggleReorder() async {
-    if (!_reordering &&
-        widget.list.hasCustomOrder &&
-        !widget.list.customOrder) {
-      await widget.bookService.setListUsesCustomOrder(widget.list.id, true);
-    }
-    if (!mounted) {
-      return;
-    }
+  void _toggleReorder() {
     setState(() {
       _reordering = !_reordering;
-      _listSongs =
-          widget.bookService.resolveListSongs(widget.list, _catalog());
     });
   }
 
@@ -88,43 +78,33 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
     );
   }
 
-  Future<void> _setUsesCustomOrder(bool useCustomOrder) async {
-    if (_reordering || widget.list.customOrder == useCustomOrder) {
+  Future<void> _resetSongOrder() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Ordinea implicită"),
+        content: Text(
+            "Sigur vrei să revii la ordinea implicită a cântărilor?"),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text("Anulează"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text("Resetează"),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
       return;
     }
-    await widget.bookService
-        .setListUsesCustomOrder(widget.list.id, useCustomOrder);
+    await widget.bookService.resetListSongOrder(widget.list.id);
     if (!mounted) {
       return;
     }
     _resolveSongs();
-  }
-
-  Widget _orderToggle() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: SegmentedButton<bool>(
-        segments: <ButtonSegment<bool>>[
-          const ButtonSegment<bool>(
-            value: false,
-            label: Text('Ordinea cărții'),
-            tooltip: 'Ordinea din carte',
-          ),
-          ButtonSegment<bool>(
-            value: true,
-            label: const Text('Ordine personalizată'),
-            tooltip: widget.list.hasCustomOrder
-                ? 'Ordinea salvată'
-                : 'Reordonează cântările pentru a salva o ordine',
-            enabled: widget.list.hasCustomOrder,
-          ),
-        ],
-        selected: <bool>{widget.list.customOrder},
-        onSelectionChanged: (selection) {
-          _setUsesCustomOrder(selection.first);
-        },
-      ),
-    );
   }
 
   @override
@@ -136,6 +116,13 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
+          if (widget.list.customOrder && !_reordering)
+            IconButton(
+              tooltip: 'Ordinea implicită',
+              icon: Icon(Icons.restore),
+              onPressed: _resetSongOrder,
+              iconSize: 30.0,
+            ),
           if (_listSongs.length > 1)
             IconButton(
               tooltip: _reordering ? 'Gata' : 'Reordonează',
@@ -186,7 +173,6 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
             )
           : Column(
               children: <Widget>[
-                if (_listSongs.length > 1 && !_reordering) _orderToggle(),
                 if (_reordering)
                   Padding(
                     padding: EdgeInsets.fromLTRB(16, 12, 16, 4),

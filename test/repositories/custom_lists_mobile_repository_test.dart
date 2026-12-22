@@ -33,8 +33,7 @@ void main() {
           name: 'Seara',
           songIds: ['CC1'],
           pinned: true,
-          customOrder: true,
-          hasCustomOrder: true),
+          customOrder: true),
       CustomList(id: '2', name: 'Tineret'),
     ]);
 
@@ -45,7 +44,6 @@ void main() {
     expect(restored[0].songIds, ['CC1']);
     expect(restored[0].pinned, isTrue);
     expect(restored[0].customOrder, isTrue);
-    expect(restored[0].hasCustomOrder, isTrue);
     expect(restored[1].id, '2');
     expect(restored[1].pinned, isFalse);
     expect(restored[1].customOrder, isFalse);

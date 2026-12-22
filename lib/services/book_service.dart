@@ -207,22 +207,17 @@ class BookService {
       ..clear()
       ..addAll(songIds);
     list.first.customOrder = true;
-    list.first.hasCustomOrder = true;
     await _persistCustomLists();
   }
 
-  /// Shows either the catalog order or the saved custom order.
-  /// The saved [CustomList.songIds] order is kept either way.
-  Future<void> setListUsesCustomOrder(String listId, bool useCustomOrder) async {
+  /// Returns the list to catalog order. A later reorder saves a new custom order.
+  Future<void> resetListSongOrder(String listId) async {
     await _ensureCustomListsLoaded();
     final list = _customLists!.where((l) => l.id == listId).toList();
     if (list.isEmpty) {
       return;
     }
-    if (useCustomOrder && !list.first.hasCustomOrder) {
-      return;
-    }
-    list.first.customOrder = useCustomOrder;
+    list.first.customOrder = false;
     await _persistCustomLists();
   }
 
@@ -243,8 +238,8 @@ class BookService {
   ///
   /// Default order follows [allSongs], the same way favorites are built.
   /// When [CustomList.customOrder] is set, the stored [CustomList.songIds]
-  /// order is kept. Switching [CustomList.customOrder] off does not change
-  /// [CustomList.songIds].
+  /// order is kept. Resetting [CustomList.customOrder] does not change
+  /// [CustomList.songIds]; display then follows catalog order.
   List<SongSummary> resolveListSongs(
       CustomList list, List<SongSummary> allSongs) {
     if (list.customOrder) {
