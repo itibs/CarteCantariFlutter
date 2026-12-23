@@ -219,6 +219,9 @@ void main() {
 
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
     expect(find.byTooltip('Ordinea implicită'), findsOneWidget);
+    expect(find.byIcon(Icons.restart_alt), findsOneWidget);
+    expect(find.byIcon(Icons.restore), findsNothing);
+    expect(find.byIcon(Icons.history), findsNothing);
 
     await tester.tap(find.byTooltip('Ordinea implicită'));
     await tester.pumpAndSettle();

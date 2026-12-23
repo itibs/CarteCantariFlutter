@@ -119,7 +119,7 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
           if (widget.list.customOrder && !_reordering)
             IconButton(
               tooltip: 'Ordinea implicită',
-              icon: Icon(Icons.restore),
+              icon: Icon(Icons.restart_alt),
               onPressed: _resetSongOrder,
               iconSize: 30.0,
             ),
