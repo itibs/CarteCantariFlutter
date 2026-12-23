@@ -68,6 +68,47 @@ void main() {
     expect(find.text('Menu item'), findsNothing);
   });
 
+  testWidgets('a gutter click closes the menu even if the observer missed it', (
+    tester,
+  ) async {
+    final navigatorKey = GlobalKey<NavigatorState>();
+    final observer = DismissiblePopupObserver();
+
+    await tester.binding.setSurfaceSize(wide);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        builder: (context, child) => WebAppFrame(
+          observer: observer,
+          maxWidth: maxWidth,
+          onGutterTap: () => observer.dismissIfPopup(navigatorKey.currentState),
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              PopupMenuButton<String>(
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'item', child: Text('Menu item')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Menu item'), findsOneWidget);
+
+    await tester.tapAt(const Offset(8, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Menu item'), findsNothing);
+  });
+
   testWidgets('a gutter click does not leave the current page', (tester) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     final observer = DismissiblePopupObserver();

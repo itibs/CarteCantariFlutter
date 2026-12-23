@@ -37,8 +37,8 @@ class SongScreen extends StatefulWidget {
     required this.song,
     required this.bookService,
     required this.setFavorite,
-  }) : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
-       super(key: key);
+  })  : musicSheet = song.musicSheetPDFs ?? song.musicSheet,
+        super(key: key);
 
   @override
   _SongScreenState createState() => _SongScreenState();
@@ -58,7 +58,9 @@ class _SongScreenState extends State<SongScreen> {
   static const DEFAULT_TEXT_SIZE = 21.0;
   static const k = 1.2;
 
-  _SongScreenState() : _isFavorite = false, _textSize = DEFAULT_TEXT_SIZE;
+  _SongScreenState()
+      : _isFavorite = false,
+        _textSize = DEFAULT_TEXT_SIZE;
 
   @override
   void initState() {
@@ -122,103 +124,112 @@ class _SongScreenState extends State<SongScreen> {
       },
       child: OrientationBuilder(
         builder: (context, orientation) {
-          return Scaffold(
-            appBar: _showToolbar
-                ? AppBar(
-                    title: orientation == Orientation.landscape
-                        ? _titleWidget
-                        : Container(),
-                    actions: _appBarActions(isDark),
-                  )
-                : null,
-            body: _showMusicSheet
-                ? _SheetChromeTap(
-                    onTap: _toggleToolbar,
-                    child: MusicSheetBody.createMusicSheetBody(
-                      widget.musicSheet!,
-                    ),
-                  )
-                : SafeArea(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 800),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            orientation == Orientation.portrait
-                                ? GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: _toggleToolbar,
-                                    child: SizedBox(
-                                      width: double.infinity,
-                                      child: Container(
-                                        child: _titleWidget,
-                                        padding: EdgeInsets.all(15),
-                                        alignment: Alignment(0.0, 0.0),
-                                        decoration: BoxDecoration(
-                                          border: Border(
-                                            bottom: BorderSide(
-                                              color: Theme.of(context)
-                                                  .dividerColor,
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              return Scaffold(
+                appBar: _showToolbar
+                    ? AppBar(
+                        title: orientation == Orientation.landscape
+                            ? _titleWidget
+                            : Container(),
+                        actions: _appBarActions(
+                          isDark,
+                          barWidth: constraints.maxWidth,
+                        ),
+                      )
+                    : null,
+                body: _showMusicSheet
+                    ? _SheetChromeTap(
+                        onTap: _toggleToolbar,
+                        child: MusicSheetBody.createMusicSheetBody(
+                          widget.musicSheet!,
+                        ),
+                      )
+                    : SafeArea(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 800),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                orientation == Orientation.portrait
+                                    ? GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: _toggleToolbar,
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          child: Container(
+                                            child: _titleWidget,
+                                            padding: EdgeInsets.all(15),
+                                            alignment: Alignment(0.0, 0.0),
+                                            decoration: BoxDecoration(
+                                              border: Border(
+                                                bottom: BorderSide(
+                                                  color: Theme.of(context)
+                                                      .dividerColor,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
+                                      )
+                                    : Container(),
+                                Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _toggleToolbar,
+                                    child: AppScrollbar(
+                                      builder: (context, controller) =>
+                                          SongBody(
+                                        song: widget.song,
+                                        textSize:
+                                            _textSize * k - (k - 1) * 20.0,
+                                        scrollController: controller,
                                       ),
                                     ),
-                                  )
-                                : Container(),
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: _toggleToolbar,
-                                child: AppScrollbar(
-                                  builder: (context, controller) => SongBody(
-                                    song: widget.song,
-                                    textSize: _textSize * k - (k - 1) * 20.0,
-                                    scrollController: controller,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-            floatingActionButton: _isMusicSheetAvailable && _showToolbar
-                ? FloatingActionButton(
-                    onPressed: () {
-                      setState(() {
-                        _showMusicSheet = !_showMusicSheet;
-                        if (_showMusicSheet) {
-                          _showToolbar = true;
-                        }
-                      });
-                    },
-                    shape: CircleBorder(),
-                    backgroundColor: Theme.of(context)
-                        .appBarTheme
-                        .backgroundColor,
-                    child: _showMusicSheet
-                        ? const Icon(Icons.notes, color: Colors.white)
-                        : const Icon(Icons.queue_music, color: Colors.white),
-                  )
-                : null,
-            bottomNavigationBar: _audioBarOpen && _songAudioPlayer != null
-                ? SongAudioMiniPlayer(
-                    player: _songAudioPlayer!,
-                    showPlayHint: !_hasStartedPlayback,
-                    errorMessage: _audioError,
-                    onPlayed: () {
-                      if (!_hasStartedPlayback) {
-                        setState(() {
-                          _hasStartedPlayback = true;
-                        });
-                      }
-                    },
-                    onClose: _closeAudioBar,
-                  )
-                : null,
+                floatingActionButton: _isMusicSheetAvailable && _showToolbar
+                    ? FloatingActionButton(
+                        onPressed: () {
+                          setState(() {
+                            _showMusicSheet = !_showMusicSheet;
+                            if (_showMusicSheet) {
+                              _showToolbar = true;
+                            }
+                          });
+                        },
+                        shape: CircleBorder(),
+                        backgroundColor:
+                            Theme.of(context).appBarTheme.backgroundColor,
+                        child: _showMusicSheet
+                            ? const Icon(Icons.notes, color: Colors.white)
+                            : const Icon(Icons.queue_music,
+                                color: Colors.white),
+                      )
+                    : null,
+                bottomNavigationBar: _audioBarOpen && _songAudioPlayer != null
+                    ? SongAudioMiniPlayer(
+                        player: _songAudioPlayer!,
+                        showPlayHint: !_hasStartedPlayback,
+                        errorMessage: _audioError,
+                        onPlayed: () {
+                          if (!_hasStartedPlayback) {
+                            setState(() {
+                              _hasStartedPlayback = true;
+                            });
+                          }
+                        },
+                        onClose: _closeAudioBar,
+                      )
+                    : null,
+              );
+            },
           );
         },
       ),
@@ -278,13 +289,17 @@ class _SongScreenState extends State<SongScreen> {
     }
   }
 
-  List<Widget> _appBarActions(bool isDark) {
+  List<Widget> _appBarActions(bool isDark, {required double barWidth}) {
     final actions = songBarActions(
       hasAudio: widget.song.audioUrl != null,
       hasYoutube: widget.song.youtubeLaunchUri != null,
       includeProjection: projectionSupported,
     );
-    final split = splitSongBarActions(actions);
+    final maxWidth = songBarActionsMaxWidth(
+      barWidth: barWidth,
+      hasLeading: ModalRoute.of(context)?.canPop ?? true,
+    );
+    final split = splitSongBarActions(actions, maxWidth: maxWidth);
     final specs = <SongBarAction, _SongBarSpec>{
       for (final action in actions) action: _specFor(action, isDark: isDark),
     };
@@ -295,12 +310,25 @@ class _SongScreenState extends State<SongScreen> {
     if (split.showsOverflowButton) {
       buttons.add(_overflowMenu(split.overflow, specs));
     }
+    if (buttons.isEmpty) {
+      return const <Widget>[];
+    }
 
     final last = buttons.removeLast();
     buttons.add(
       Padding(padding: const EdgeInsets.fromLTRB(0, 0, 5, 0), child: last),
     );
-    return buttons;
+    // Keep the action row inside the space beside the back button even if a
+    // button is a few pixels wider than the estimate used to split the menu.
+    return <Widget>[
+      SizedBox(
+        width: maxWidth,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: buttons,
+        ),
+      ),
+    ];
   }
 
   Widget _actionButton(_SongBarSpec spec) {
