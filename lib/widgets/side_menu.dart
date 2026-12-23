@@ -70,7 +70,9 @@ class _SideMenuState extends State<SideMenu> {
       return;
     }
 
-    _toast(remaining == 1 ? 'Mai este o atingere.' : 'Mai sunt $remaining atingeri.');
+    _toast(remaining == 1
+        ? 'Mai este o atingere.'
+        : 'Mai sunt $remaining atingeri.');
   }
 
   void _toast(String message) {
@@ -84,182 +86,194 @@ class _SideMenuState extends State<SideMenu> {
     final showKeySignatures = context.watch<ShowKeySignaturesCubit>();
     final showPlayHistory = context.watch<ShowPlayHistoryCubit>();
     final authState = context.watch<AuthCubit>().state;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
     return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: <Widget>[
-          GestureDetector(
-            onTap: _onTitleTap,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              width: double.infinity,
-              margin: const EdgeInsets.only(bottom: 8),
-              color: COLOR_DARKER_BLUE,
-              padding: EdgeInsets.fromLTRB(
-                16,
-                MediaQuery.paddingOf(context).top + 24,
-                16,
-                24,
-              ),
-              child: const Text(
-                'Carte Cântări Carol',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
+      child: SafeArea(
+        // The header already pads for the status bar. In landscape the
+        // camera cutout sits on the side. The home buttons cover the
+        // bottom in both orientations, so the last menu rows stay tappable.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: true,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            GestureDetector(
+              onTap: _onTitleTap,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                color: COLOR_DARKER_BLUE,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  MediaQuery.paddingOf(context).top + 24,
+                  16,
+                  24,
+                ),
+                child: const Text(
+                  'Carte Cântări Carol',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ),
-          ),
-          ListTile(
-            leading: Icon(Icons.history),
-            title: Text(
-              'Istoric cântări',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onTap: widget.goToSongsHistory,
-          ),
-          ListTile(
-            leading: Icon(Icons.account_tree),
-            title: Text(
-              'Cântări pe categorii',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onTap: widget.goToCategories,
-          ),
-          ListTile(
-            leading: Icon(Icons.playlist_play),
-            title: Text(
-              'Listele mele',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onTap: widget.goToCustomLists,
-          ),
-          CheckboxListTile(
+            ListTile(
+              leading: Icon(Icons.history),
               title: Text(
-                'Afișează tonalități',
+                'Istoric cântări',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              value: showKeySignatures.state,
-              onChanged: (value) {
-                showKeySignatures.setValue(value);
-                SyncService.instance?.notifyLocalChange();
-              }),
-          if (_playHistoryMenuUnlocked)
+              onTap: widget.goToSongsHistory,
+            ),
+            ListTile(
+              leading: Icon(Icons.account_tree),
+              title: Text(
+                'Cântări pe categorii',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onTap: widget.goToCategories,
+            ),
+            ListTile(
+              leading: Icon(Icons.playlist_play),
+              title: Text(
+                'Listele mele',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              onTap: widget.goToCustomLists,
+            ),
             CheckboxListTile(
                 title: Text(
-                  'Afișează istoricul cântărilor',
+                  'Afișează tonalități',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(
-                  'Când a fost cântată ultima dată și cât de des',
-                  style: TextStyle(fontSize: 12),
-                ),
-                value: showPlayHistory.state,
-                onChanged: showPlayHistory.setValue),
-          ListTile(
-            //leading: Icon(Icons.sync),
-            title: Text(
-              'Opțiuni partituri',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onTap: widget.goToMusicSheetSettings,
-          ),
-          ListTile(
-            leading: Icon(Icons.sync),
-            title: Text(
-              'Actualizare cântări',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onTap: widget.syncBooks,
-          ),
-          Divider(),
-          if (!authState.signedIn)
+                value: showKeySignatures.state,
+                onChanged: (value) {
+                  showKeySignatures.setValue(value);
+                  SyncService.instance?.notifyLocalChange();
+                }),
+            if (_playHistoryMenuUnlocked)
+              CheckboxListTile(
+                  title: Text(
+                    'Afișează istoricul cântărilor',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Când a fost cântată ultima dată și cât de des',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: showPlayHistory.state,
+                  onChanged: showPlayHistory.setValue),
             ListTile(
-              leading: Icon(Icons.login),
+              //leading: Icon(Icons.sync),
               title: Text(
-                'Conectare cu Google',
+                'Opțiuni partituri',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              subtitle: Text(
-                'Sincronizează favoritele, listele, setările și accesul la partituri între dispozitive.',
-                style: TextStyle(fontSize: 12),
-              ),
-              onTap: widget.onLogin,
-            )
-          else ...[
+              onTap: widget.goToMusicSheetSettings,
+            ),
             ListTile(
-              leading: _buildAvatar(authState),
+              leading: Icon(Icons.sync),
               title: Text(
-                authState.displayName ?? authState.email ?? '',
+                'Actualizare cântări',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
-                overflow: TextOverflow.ellipsis,
               ),
-              subtitle: authState.displayName != null
-                  ? Text(
-                      authState.email ?? '',
-                      style: TextStyle(fontSize: 12),
-                      overflow: TextOverflow.ellipsis,
-                    )
-                  : null,
+              onTap: widget.syncBooks,
             ),
-            if (authState.needsReauth)
+            Divider(),
+            if (!authState.signedIn)
               ListTile(
                 leading: Icon(Icons.login),
                 title: Text(
-                  'Conectează-te din nou',
+                  'Conectare cu Google',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 subtitle: Text(
-                  'Sesiunea a expirat. Datele de pe telefon rămân aici.',
+                  'Sincronizează favoritele, listele, setările și accesul la partituri între dispozitive.',
                   style: TextStyle(fontSize: 12),
                 ),
                 onTap: widget.onLogin,
-              ),
-            ListTile(
-              leading: Icon(Icons.logout),
-              title: Text(
-                'Deconectare',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+              )
+            else ...[
+              ListTile(
+                leading: _buildAvatar(authState),
+                title: Text(
+                  authState.displayName ?? authState.email ?? '',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
+                subtitle: authState.displayName != null
+                    ? Text(
+                        authState.email ?? '',
+                        style: TextStyle(fontSize: 12),
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : null,
               ),
-              onTap: widget.onLogout,
-            ),
+              if (authState.needsReauth)
+                ListTile(
+                  leading: Icon(Icons.login),
+                  title: Text(
+                    'Conectează-te din nou',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Sesiunea a expirat. Datele de pe telefon rămân aici.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: widget.onLogin,
+                ),
+              ListTile(
+                leading: Icon(Icons.logout),
+                title: Text(
+                  'Deconectare',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                onTap: widget.onLogout,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
