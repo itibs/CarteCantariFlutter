@@ -50,30 +50,24 @@ void main() {
     expect(helper, contains('catch (_: Throwable)'));
   });
 
-  test('Media notification uses a reset icon instead of the app book', () {
+  test('Media notification uses the app book icon', () {
     final session =
         File('lib/services/song_media_session.dart').readAsStringSync();
     final keep =
         File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
-    final icon = File('android/app/src/main/res/drawable/ic_stat_song.xml')
-        .readAsStringSync();
 
     expect(
         session, contains("androidNotificationIcon: 'drawable/ic_stat_song'"));
     expect(session, isNot(contains('artUri')));
     expect(keep, contains('@drawable/ic_stat_song'));
-    expect(icon, contains('M12,5V1L7,6l5,5V7'));
-    expect(icon, isNot(contains('book')));
     expect(
-      File('android/app/src/main/res/drawable/ic_stat_song.xml').existsSync(),
+      File('android/app/src/main/res/drawable-xxxhdpi/ic_stat_song.png')
+          .existsSync(),
       isTrue,
     );
-    for (final density in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
-      expect(
-        File('android/app/src/main/res/drawable-$density/ic_stat_song.png')
-            .existsSync(),
-        isFalse,
-      );
-    }
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_song.xml').existsSync(),
+      isFalse,
+    );
   });
 }
