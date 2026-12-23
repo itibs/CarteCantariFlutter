@@ -1,3 +1,5 @@
+import 'package:ccc_flutter/blocs/settings/show_play_history/show_play_history.dart';
+import 'package:ccc_flutter/blocs/theme/theme_bloc.dart';
 import 'package:ccc_flutter/models/book.dart';
 import 'package:ccc_flutter/models/book_package.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
@@ -7,6 +9,7 @@ import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
 import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -146,12 +149,18 @@ void main() {
   });
 
   testWidgets('lists opened from a song hide the home button', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: CustomListsScreen(
-        songs: <Song>{},
-        bookService: service,
-        setFavorite: (_, __) {},
-        showHomeButton: false,
+    await tester.pumpWidget(MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => ThemeBloc()),
+        BlocProvider(create: (_) => ShowPlayHistoryCubit()),
+      ],
+      child: MaterialApp(
+        home: CustomListsScreen(
+          songs: <Song>{},
+          bookService: service,
+          setFavorite: (_, __) {},
+          showHomeButton: false,
+        ),
       ),
     ));
     await tester.pump();

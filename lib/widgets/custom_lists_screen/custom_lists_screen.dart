@@ -99,8 +99,8 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
   }
 
   Future<void> _shareList(CustomList list) async {
-    final songs =
-        widget.bookService.resolveListSongs(list, widget.songs.toList());
+    final songs = widget.bookService.resolveListSongs(
+        list, widget.bookService.catalogForLists(widget.songs));
     await shareSongList(songs);
   }
 

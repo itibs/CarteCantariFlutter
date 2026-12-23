@@ -17,7 +17,16 @@ class SongList extends StatelessWidget {
   /// When set, each row shows a trash button on the right to remove the song.
   final void Function(SongSummary)? onRemove;
 
-  SongList({required this.songs, required this.onTap, this.onRemove});
+  /// When set, the list can be dragged into a new order. [newIndex] is the
+  /// destination after the item at [oldIndex] has been removed.
+  final void Function(int oldIndex, int newIndex)? onReorder;
+
+  SongList({
+    required this.songs,
+    required this.onTap,
+    this.onRemove,
+    this.onReorder,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -39,12 +48,32 @@ class SongList extends StatelessWidget {
           builder: (context, constraints) {
             final singleLine =
                 constraints.maxWidth >= _kSingleLineHistoryMinWidth;
+            if (onReorder != null) {
+              return ReorderableListView.builder(
+                scrollController: controller,
+                padding: EdgeInsets.zero,
+                buildDefaultDragHandles: false,
+                itemCount: songs.length,
+                onReorderItem: onReorder!,
+                itemBuilder: (context, i) {
+                  return _buildRow(
+                    context,
+                    songs[i],
+                    isDark,
+                    showPlayHistory,
+                    singleLine: singleLine,
+                    index: i,
+                  );
+                },
+              );
+            }
             return ListView.builder(
               controller: controller,
               padding: EdgeInsets.zero,
               itemCount: songs.length,
               itemBuilder: (context, i) {
                 return _buildRow(
+                  context,
                   songs[i],
                   isDark,
                   showPlayHistory,
@@ -59,10 +88,12 @@ class SongList extends StatelessWidget {
   }
 
   Widget _buildRow(
+    BuildContext context,
     SongSummary song,
     bool isDark,
     bool showPlayHistory, {
     required bool singleLine,
+    int? index,
   }) {
     final numFont = TextStyle(
       fontSize: 20.0,
@@ -107,10 +138,25 @@ class SongList extends StatelessWidget {
             ),
           );
 
-    return InkWell(
-      onTap: () async {
-        await onTap(song);
-      },
+    final dragHandle = onReorder == null || index == null
+        ? null
+        : ReorderableDragStartListener(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(
+                Icons.drag_handle,
+                color: Theme.of(context).hintColor,
+              ),
+            ),
+          );
+
+    final row = InkWell(
+      onTap: onReorder == null
+          ? () async {
+              await onTap(song);
+            }
+          : null,
       child: SizedBox(
         height: PlayHistoryListSubtitle.badgeExtent,
         child: Padding(
@@ -121,10 +167,19 @@ class SongList extends StatelessWidget {
               txtTitle,
               if (history != null) history,
               if (removeButton != null) removeButton,
+              if (dragHandle != null) dragHandle,
             ],
           ),
         ),
       ),
+    );
+
+    if (onReorder == null) {
+      return row;
+    }
+    return KeyedSubtree(
+      key: ValueKey(song.id),
+      child: row,
     );
   }
 }

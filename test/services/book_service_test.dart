@@ -107,6 +107,15 @@ void main() {
       final favorites = package.books.last;
       expect(favorites.songSummaries.map((s) => s.id), ['CC2']);
     });
+
+    test('favorites book keeps app song order', () async {
+      final service = buildService({'JJ1', 'CC2', 'CC1'});
+      final package = await service.getBookPackage().first;
+
+      final favorites =
+          package.books.firstWhere((book) => book.id == FAVORITES_ID);
+      expect(favorites.songSummaries.map((s) => s.id), ['CC1', 'CC2', 'JJ1']);
+    });
   });
 
   group('checkIsFavorite', () {
@@ -209,6 +218,43 @@ void main() {
       expect(lists.single.songIds, ['CC1']);
     });
 
+    test('setListSongOrder stores the custom order and persists', () async {
+      final service = buildService({}, customLists: [
+        CustomList(id: '1', name: 'A', songIds: ['CC1', 'JJ1'])
+      ]);
+      await service.getBookPackage().first;
+
+      await service.setListSongOrder('1', ['JJ1', 'CC1']);
+
+      final lists = await service.getCustomLists();
+      expect(lists.single.songIds, ['JJ1', 'CC1']);
+      expect(lists.single.customOrder, isTrue);
+      verify(() => customListsRepository.storeLists(any())).called(1);
+    });
+
+    test('resetListSongOrder returns the list to catalog order', () async {
+      final service = buildService({}, customLists: [
+        CustomList(
+            id: '1',
+            name: 'A',
+            songIds: ['JJ1', 'CC1'],
+            customOrder: true)
+      ]);
+      await service.getBookPackage().first;
+
+      await service.resetListSongOrder('1');
+
+      final lists = await service.getCustomLists();
+      expect(lists.single.customOrder, isFalse);
+      expect(lists.single.songIds, ['JJ1', 'CC1']);
+      expect(
+        service
+            .resolveListSongs(lists.single, service.allSongSummaries)
+            .map((s) => s.id),
+        ['CC1', 'JJ1'],
+      );
+    });
+
     test('removeSongFromList removes the song id', () async {
       final service = buildService({}, customLists: [
         CustomList(id: '1', name: 'A', songIds: ['CC1', 'JJ1'])
@@ -247,7 +293,8 @@ void main() {
       expect(package.books.last.songSummaries.map((s) => s.id), ['CC1']);
     });
 
-    test('preserves list insertion order and skips unknown ids', () async {
+    test('default order follows the app song order and skips unknown ids',
+        () async {
       final service = buildService({}, customLists: [
         CustomList(
             id: '1',
@@ -258,7 +305,42 @@ void main() {
       final package = await service.getBookPackage().first;
 
       final listBook = package.books.last;
+      expect(listBook.songSummaries.map((s) => s.id), ['CC1', 'JJ1']);
+    });
+
+    test('custom order keeps the stored song id order', () async {
+      final service = buildService({}, customLists: [
+        CustomList(
+            id: '1',
+            name: 'Pinned',
+            songIds: ['JJ1', 'MISSING', 'CC1'],
+            pinned: true,
+            customOrder: true),
+      ]);
+      final package = await service.getBookPackage().first;
+
+      final listBook = package.books.last;
       expect(listBook.songSummaries.map((s) => s.id), ['JJ1', 'CC1']);
+    });
+  });
+
+  group('resolveListSongs', () {
+    test('uses app order unless the list has a custom order', () async {
+      final service = buildService({});
+      await service.getBookPackage().first;
+      final allSongs = service.allSongSummaries;
+      final list = CustomList(id: '1', name: 'A', songIds: ['JJ1', 'CC2']);
+
+      expect(
+        service.resolveListSongs(list, allSongs).map((s) => s.id),
+        ['CC2', 'JJ1'],
+      );
+
+      list.customOrder = true;
+      expect(
+        service.resolveListSongs(list, allSongs).map((s) => s.id),
+        ['JJ1', 'CC2'],
+      );
     });
   });
 }
