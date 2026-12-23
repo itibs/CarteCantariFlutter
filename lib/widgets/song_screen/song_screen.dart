@@ -5,6 +5,7 @@ import 'package:ccc_flutter/constants.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/services/song_media_session.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
@@ -89,6 +90,7 @@ class _SongScreenState extends State<SongScreen> {
 
   @override
   void dispose() {
+    SongMediaSession.instance.detachSync();
     _songAudioPlayer?.dispose();
     WakelockPlus.disable();
     super.dispose();
@@ -258,29 +260,34 @@ class _SongScreenState extends State<SongScreen> {
     if (player == null || url == null) {
       return;
     }
-    if (player.audioSource != null && _audioError == null) {
-      return;
-    }
-    try {
-      await player.setUrl(url);
-      if (mounted) {
-        setState(() {
-          _audioError = null;
-        });
+    if (player.audioSource == null || _audioError != null) {
+      try {
+        await player.setUrl(url);
+        if (mounted) {
+          setState(() {
+            _audioError = null;
+          });
+        }
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            _audioError = 'Nu s-a putut încărca muzica';
+          });
+        }
+        return;
       }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _audioError = 'Nu s-a putut încărca muzica';
-        });
-      }
     }
+    await SongMediaSession.instance.attach(
+      player: player,
+      song: widget.song,
+    );
   }
 
   Future<void> _closeAudioBar() async {
     try {
       await _songAudioPlayer?.pause();
       await _songAudioPlayer?.stop();
+      await SongMediaSession.instance.detach();
     } catch (_) {}
     if (mounted) {
       setState(() {
