@@ -42,7 +42,8 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
                 _songsById[entry.songId]!
                     .searchableTitle
                     .contains(_searchString)) ||
-            getSearchable(entry.getHumanReadableDateAdded()).contains(_searchString))
+            getSearchable(entry.getHumanReadableDateAdded())
+                .contains(_searchString))
         .toList()
       ..sort((entry1, entry2) => entry2.dateAdded.compareTo(entry1.dateAdded));
 
@@ -66,9 +67,13 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text("Istoric cântări",
+        title: Text(
+          "Istoric cântări",
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -94,43 +99,53 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-            child: Column(
-              verticalDirection: VerticalDirection.up,
-              children: <Widget>[
-                SearchBox(
-                    txtController: _txtController,
-                    onTextChanged: (text) => setState(() {
-                          _searchString = getSearchable(text);
-                        }),
-                    onClear: () => setState(() {
-                          _searchString = "";
-                        })),
-              ],
+      body: SafeArea(
+        // The app bar already clears the status bar. In landscape the
+        // camera cutout sits on the side. The system home buttons cover
+        // the bottom in both orientations, so the list stays above them
+        // and the rows remain tappable.
+        top: false,
+        left: landscape,
+        right: landscape,
+        bottom: true,
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
+              child: Column(
+                verticalDirection: VerticalDirection.up,
+                children: <Widget>[
+                  SearchBox(
+                      txtController: _txtController,
+                      onTextChanged: (text) => setState(() {
+                            _searchString = getSearchable(text);
+                          }),
+                      onClear: () => setState(() {
+                            _searchString = "";
+                          })),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: SongsHistoryList(
-              songsHistory: _getFilteredSongHistory(),
-              songById: _songsById,
-              onTap: (Song song) async {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SongScreen(
-                        song: song,
-                        bookService: widget.bookService,
-                        setFavorite: widget.setFavorite,
-                      ),
-                    ));
-                return;
-              },
-            ),
-          )
-        ],
+            Expanded(
+              child: SongsHistoryList(
+                songsHistory: _getFilteredSongHistory(),
+                songById: _songsById,
+                onTap: (Song song) async {
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SongScreen(
+                          song: song,
+                          bookService: widget.bookService,
+                          setFavorite: widget.setFavorite,
+                        ),
+                      ));
+                  return;
+                },
+              ),
+            )
+          ],
+        ),
       ),
     );
   }

@@ -1,0 +1,1 @@
+bool get songMediaSessionSupported => false;

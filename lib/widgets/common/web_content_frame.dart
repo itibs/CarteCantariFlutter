@@ -9,10 +9,9 @@ import 'package:flutter/material.dart';
 /// zooming in shrinks the logical viewport, letting the column grow to fill it.
 const double kMaxWebContentWidth = 720;
 
-/// Remembers whether the navigator's top route is a popup that closes when
-/// the user taps outside it.
+/// Hosts web projection and closes a dismissible popup when the user taps
+/// outside the centered column.
 class DismissiblePopupObserver extends NavigatorObserver {
-  bool _topIsDismissiblePopup = false;
   Song? _projectedSong;
   final List<VoidCallback> _projectionListeners = <VoidCallback>[];
 
@@ -46,35 +45,24 @@ class DismissiblePopupObserver extends NavigatorObserver {
   }
 
   /// Pops [navigator] when its top route is a dismissible popup.
+  ///
+  /// The current route is read from [navigator] at tap time, so a gutter click
+  /// still closes the menu if observer callbacks missed the popup.
   void dismissIfPopup(NavigatorState? navigator) {
-    if (navigator == null || !_topIsDismissiblePopup) return;
-    if (navigator.canPop()) {
+    if (navigator == null || !navigator.canPop()) return;
+    final route = _topRoute(navigator);
+    if (route is PopupRoute && route.barrierDismissible) {
       navigator.pop();
     }
   }
 
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    _sync(route);
-  }
-
-  @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    _sync(previousRoute);
-  }
-
-  @override
-  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    _sync(previousRoute);
-  }
-
-  @override
-  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
-    _sync(newRoute);
-  }
-
-  void _sync(Route<dynamic>? route) {
-    _topIsDismissiblePopup = route is PopupRoute && route.barrierDismissible;
+  Route<dynamic>? _topRoute(NavigatorState navigator) {
+    Route<dynamic>? current;
+    navigator.popUntil((route) {
+      current = route;
+      return true;
+    });
+    return current;
   }
 }
 
@@ -221,16 +209,13 @@ class WebContentFrame extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.15)
             : Colors.black.withValues(alpha: 0.15);
 
+        final gutterWidth = (constraints.maxWidth - maxWidth) / 2;
         return ColoredBox(
           key: gutterKey,
           color: gutterColor,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => onGutterTap(),
-              ),
               Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
@@ -250,6 +235,28 @@ class WebContentFrame extends StatelessWidget {
                     ),
                     child: child,
                   ),
+                ),
+              ),
+              // Sit above the column so a margin click still lands here if the
+              // centered child ever wins the hit test for the full window.
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: gutterWidth,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => onGutterTap(),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: gutterWidth,
+                child: Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (_) => onGutterTap(),
                 ),
               ),
             ],
