@@ -53,7 +53,6 @@ class SongMediaSession {
     if (!_initialized || handler == null) {
       return;
     }
-    await _ensureNotificationPermission();
     await handler.bind(
       player,
       mediaItemForSong(song, duration: player.duration),
@@ -75,14 +74,6 @@ class SongMediaSession {
   void detachSync() {
     _handler?.unbindSync();
     _dismissMediaNotification();
-  }
-
-  Future<void> _ensureNotificationPermission() async {
-    try {
-      await _notificationsChannel.invokeMethod('ensureNotificationPermission');
-    } catch (_) {
-      // In-app playback still works if the permission prompt is unavailable.
-    }
   }
 
   Future<void> _dismissMediaNotification() async {
