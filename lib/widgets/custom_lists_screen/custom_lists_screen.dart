@@ -3,6 +3,7 @@ import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
 import 'package:flutter/material.dart';
@@ -147,29 +148,26 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
             },
             itemBuilder: (context) => <PopupMenuEntry<String>>[
               if (list.songIds.isNotEmpty)
-                PopupMenuItem(
+                const PopupMenuItem(
                   value: "share",
-                  child: Row(children: <Widget>[
-                    Icon(Icons.share, size: 20),
-                    SizedBox(width: 10),
-                    Text("Distribuie"),
-                  ]),
+                  child: PopupMenuItemLabel(
+                    icon: Icons.share,
+                    label: "Distribuie",
+                  ),
                 ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: "rename",
-                child: Row(children: <Widget>[
-                  Icon(Icons.edit, size: 20),
-                  SizedBox(width: 10),
-                  Text("Redenumește"),
-                ]),
+                child: PopupMenuItemLabel(
+                  icon: Icons.edit,
+                  label: "Redenumește",
+                ),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: "delete",
-                child: Row(children: <Widget>[
-                  Icon(Icons.delete, size: 20),
-                  SizedBox(width: 10),
-                  Text("Șterge"),
-                ]),
+                child: PopupMenuItemLabel(
+                  icon: Icons.delete,
+                  label: "Șterge",
+                ),
               ),
             ],
           ),
