@@ -40,6 +40,7 @@ void main() {
       expect(item.artist, 'Autor');
       expect(item.album, songMediaAlbum);
       expect(item.duration, const Duration(minutes: 3));
+      expect(item.artUri, isNull);
     });
 
     test('falls back to the album name when the author is missing', () {
@@ -106,8 +107,8 @@ void main() {
       when(() => player.speed).thenReturn(1);
       when(() => player.playbackEventStream)
           .thenAnswer((_) => const Stream<PlaybackEvent>.empty());
-      when(() => player.durationStream)
-          .thenAnswer((_) => Stream<Duration?>.value(const Duration(minutes: 2)));
+      when(() => player.durationStream).thenAnswer(
+          (_) => Stream<Duration?>.value(const Duration(minutes: 2)));
       when(() => player.play()).thenAnswer((_) async {});
       when(() => player.pause()).thenAnswer((_) async {});
       when(() => player.stop()).thenAnswer((_) async {});

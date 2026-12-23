@@ -34,7 +34,8 @@ void main() {
     expect(activity, contains('AudioServiceActivity'));
     expect(activity, contains('ensureNotificationPermission'));
     expect(activity, contains('dismissSongMediaNotification'));
-    expect(activity, contains('SongMediaForeground.leaveAndRemoveNotification'));
+    expect(
+        activity, contains('SongMediaForeground.leaveAndRemoveNotification'));
     expect(activity, contains('POST_NOTIFICATIONS'));
   });
 
@@ -47,5 +48,26 @@ void main() {
     expect(helper, contains('notificationCreated'));
     expect(helper, contains('wakeLock'));
     expect(helper, contains('catch (_: Throwable)'));
+  });
+
+  test('Media notification uses the app book icon', () {
+    final session =
+        File('lib/services/song_media_session.dart').readAsStringSync();
+    final keep =
+        File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
+
+    expect(
+        session, contains("androidNotificationIcon: 'drawable/ic_stat_song'"));
+    expect(session, isNot(contains('artUri')));
+    expect(keep, contains('@drawable/ic_stat_song'));
+    expect(
+      File('android/app/src/main/res/drawable-xxxhdpi/ic_stat_song.png')
+          .existsSync(),
+      isTrue,
+    );
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_song.xml').existsSync(),
+      isFalse,
+    );
   });
 }

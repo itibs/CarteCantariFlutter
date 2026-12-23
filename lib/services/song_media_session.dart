@@ -6,8 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
-const _notificationsChannel =
-    MethodChannel('ro.ber.ccc_flutter/notifications');
+const _notificationsChannel = MethodChannel('ro.ber.ccc_flutter/notifications');
 
 /// Android media-session bridge for song playback.
 ///

@@ -25,8 +25,7 @@ PlaybackState songPlaybackState({
   required double speed,
   int? queueIndex,
 }) {
-  final isPlaying =
-      playing && processingState != ProcessingState.completed;
+  final isPlaying = playing && processingState != ProcessingState.completed;
   return PlaybackState(
     controls: [
       if (isPlaying) MediaControl.pause else MediaControl.play,
