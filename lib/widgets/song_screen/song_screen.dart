@@ -8,6 +8,7 @@ import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/song_media_session.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
+import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -364,16 +365,10 @@ class _SongScreenState extends State<SongScreen> {
           for (final action in overflow)
             PopupMenuItem<SongBarAction>(
               value: action,
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    specs[action]!.icon,
-                    size: 20,
-                    color: specs[action]!.iconColor ?? menuIconColor,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(specs[action]!.label),
-                ],
+              child: PopupMenuItemLabel(
+                icon: specs[action]!.icon,
+                label: specs[action]!.label,
+                iconColor: specs[action]!.iconColor ?? menuIconColor,
               ),
             ),
         ];
