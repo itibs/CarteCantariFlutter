@@ -5,6 +5,7 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -176,7 +177,8 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
       onTap: () {
         Navigator.push(
             context,
-            MaterialPageRoute(
+            WebPageRoute(
+              settings: const RouteSettings(name: WebRouteNames.listSongs),
               builder: (context) => CustomListSongsScreen(
                 list: list,
                 songs: widget.songs,

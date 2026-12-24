@@ -7,7 +7,7 @@ import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/categories_screen/categories_screen.dart';
 import 'package:ccc_flutter/widgets/categories_screen/category_songs_screen.dart';
-import 'package:ccc_flutter/widgets/common/web_content_frame.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_list_songs_screen.dart';
 import 'package:ccc_flutter/widgets/songs_history_screen/songs_history_screen.dart';
 import 'package:flutter/material.dart';
@@ -61,18 +61,21 @@ void main() {
     WidgetTester tester,
     Widget page, {
     required Size size,
-    required bool pinnedMenu,
+    required bool besideRail,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final menu = WebMenuController();
-    addTearDown(menu.dispose);
-    Widget app = MaterialApp(home: page);
-    if (pinnedMenu) {
-      app = WebMenuScope(controller: menu, child: app);
+    Widget home = page;
+    if (besideRail) {
+      home = WebSectionNavigation(
+        selected: WebSection.history,
+        select: (_) {},
+        child: page,
+      );
     }
+    final app = MaterialApp(home: home);
     await tester.pumpWidget(MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => ThemeBloc()),
@@ -116,7 +119,7 @@ void main() {
         tester,
         entry.value(service),
         size: const Size(1200, 800),
-        pinnedMenu: true,
+        besideRail: true,
       );
       expect(find.byIcon(Icons.home), findsNothing);
       expect(find.byIcon(Icons.tonality), findsOneWidget);
@@ -129,9 +132,30 @@ void main() {
         tester,
         entry.value(service),
         size: const Size(800, 600),
-        pinnedMenu: true,
+        besideRail: false,
+      );
+      expect(find.byIcon(Icons.home), findsOneWidget);
+    });
+
+    testWidgets(
+        '${entry.key} keeps the home button on a wide page that is not beside the rail',
+        (tester) async {
+      await pumpPage(
+        tester,
+        entry.value(service),
+        size: const Size(1200, 800),
+        besideRail: false,
       );
       expect(find.byIcon(Icons.home), findsOneWidget);
     });
   }
+
+  test('rail tabs are recognized from the route that opened them', () {
+    expect(webSectionForRouteName(WebRouteNames.history), WebSection.history);
+    expect(webSectionForRouteName(WebRouteNames.categories),
+        WebSection.categories);
+    expect(webSectionForRouteName(WebRouteNames.lists), WebSection.lists);
+    expect(webSectionForRouteName(WebRouteNames.song), isNull);
+    expect(webSectionForRouteName(WebRouteNames.songLists), isNull);
+  });
 }

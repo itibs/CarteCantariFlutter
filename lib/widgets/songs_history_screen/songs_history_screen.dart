@@ -129,7 +129,8 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
                 onTap: (Song song) async {
                   Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      WebPageRoute(
+                        settings: const RouteSettings(name: WebRouteNames.song),
                         builder: (context) => SongScreen(
                           song: song,
                           bookService: widget.bookService,

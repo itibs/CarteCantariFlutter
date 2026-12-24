@@ -191,7 +191,9 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
                     onTap: (SongSummary song) async {
                       Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          WebPageRoute(
+                            settings:
+                                const RouteSettings(name: WebRouteNames.song),
                             builder: (context) => SongScreen(
                               song: widget.songs.lookup(song)!,
                               bookService: widget.bookService,

@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'blocs/theme/theme_bloc.dart';
 import 'widgets/common/web_content_frame.dart';
 import 'widgets/common/web_page_transitions.dart';
+import 'widgets/common/web_section.dart';
 import 'widgets/main_screen/main_screen.dart';
 
 Future<void> main() async {
@@ -76,6 +77,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final DismissiblePopupObserver _popupObserver = DismissiblePopupObserver();
+  final WebRouteStack _webRoutes = WebRouteStack();
   final WebMenuController _webMenu = WebMenuController();
 
   @override
@@ -96,7 +98,10 @@ class _MyAppState extends State<MyApp> {
           builder: (context, state) {
             return MaterialApp(
               navigatorKey: _navigatorKey,
-              navigatorObservers: [_popupObserver],
+              navigatorObservers: [
+                _popupObserver,
+                if (kIsWeb) _webRoutes,
+              ],
               title: 'Carte Cantari',
               theme: kIsWeb
                   ? state.themeData
@@ -108,11 +113,14 @@ class _MyAppState extends State<MyApp> {
                 if (!kIsWeb) return content;
                 return WebMenuScope(
                   controller: _webMenu,
-                  child: WebAppFrame(
-                    observer: _popupObserver,
-                    onGutterTap: () => _popupObserver
-                        .dismissIfPopup(_navigatorKey.currentState),
-                    child: content,
+                  child: WebRouteStackScope(
+                    stack: _webRoutes,
+                    child: WebAppFrame(
+                      observer: _popupObserver,
+                      onGutterTap: () => _popupObserver
+                          .dismissIfPopup(_navigatorKey.currentState),
+                      child: content,
+                    ),
                   ),
                 );
               },

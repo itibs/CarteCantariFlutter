@@ -121,7 +121,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 onTap: (String category, List<Song> songs) async {
                   Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      WebPageRoute(
+                        settings: const RouteSettings(
+                            name: WebRouteNames.categorySongs),
                         builder: (context) => CategorySongsScreen(
                           category: category,
                           songs: songs.toSet(),

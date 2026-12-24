@@ -45,7 +45,9 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _sectionNavigator = GlobalKey<NavigatorState>();
+  final _sectionRoutes = WebRouteStack();
   WebSection _section = WebSection.songs;
+  bool? _wasPinnedMenu;
   final _txtController = TextEditingController();
   var _books = <Book>[];
   var _songs = Future(() => Set<Song>());
@@ -346,6 +348,86 @@ class _MainScreenState extends State<MainScreen> {
     return Navigator.of(context).push(route);
   }
 
+  WebPageRoute<void> _pageRoute(String name, WidgetBuilder builder) {
+    return WebPageRoute<void>(
+      settings: RouteSettings(name: name),
+      builder: builder,
+    );
+  }
+
+  WebPageRoute<void> _sectionRootRoute(WebSection section) {
+    final name = switch (section) {
+      WebSection.history => WebRouteNames.history,
+      WebSection.categories => WebRouteNames.categories,
+      WebSection.lists => WebRouteNames.lists,
+      WebSection.songs => WebRouteNames.history,
+    };
+    return _pageRoute(name, (context) => _sectionScreen(section));
+  }
+
+  /// Moves pages that were pushed over the drawer layout onto the side rail.
+  void _adoptRootPagesIntoRail() {
+    if (!mounted || !webSideMenuPinned(context)) return;
+    final stack = WebRouteStackScope.maybeOf(context);
+    if (stack == null) return;
+    final routes = stack.snapshot;
+    if (routes.length <= 1) return;
+    final above = routes.skip(1).toList();
+    if (above.any((route) => route is! WebPageRoute && route is! PopupRoute)) {
+      return;
+    }
+    final pages = above.whereType<WebPageRoute>().toList();
+    if (pages.isEmpty) return;
+
+    final moved = [
+      for (final page in pages)
+        (builder: page.builder, settings: page.settings),
+    ];
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    final section =
+        webSectionForRouteName(moved.first.settings.name) ?? WebSection.songs;
+    final rest = section == WebSection.songs ? moved : moved.skip(1).toList();
+    setState(() => _section = section);
+    if (rest.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = _sectionNavigator.currentState;
+      if (nav == null) return;
+      for (final page in rest) {
+        nav.push(WebPageRoute<dynamic>(
+          builder: page.builder,
+          settings: page.settings,
+        ));
+      }
+    });
+  }
+
+  /// Puts rail pages back on the root navigator when the window becomes narrow.
+  void _releaseRailPagesToRoot() {
+    final section = _section;
+    final pushed = _sectionRoutes.snapshot.whereType<WebPageRoute>().toList();
+    final moved = [
+      for (final page in pushed)
+        (builder: page.builder, settings: page.settings),
+    ];
+    _section = WebSection.songs;
+    if (section == WebSection.songs && moved.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      if (section != WebSection.songs) {
+        nav.push(_sectionRootRoute(section));
+      }
+      for (final page in moved) {
+        nav.push(WebPageRoute<dynamic>(
+          builder: page.builder,
+          settings: page.settings,
+        ));
+      }
+    });
+  }
+
   void _selectSection(WebSection section) {
     _sectionNavigator.currentState?.popUntil((route) => route.isFirst);
     if (section == _section) return;
@@ -398,6 +480,7 @@ class _MainScreenState extends State<MainScreen> {
         section: _section,
         songsPage: songsPage,
         otherPage: _sectionScreen(_section),
+        observers: [_sectionRoutes],
       ),
     );
   }
@@ -423,8 +506,9 @@ class _MainScreenState extends State<MainScreen> {
           _fToast)),
       goToSongsHistory: () async {
         final fullSongs = await _songs;
-        _pushBesideMenu(MaterialPageRoute(
-          builder: (context) => SongsHistoryScreen(
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.history,
+          (context) => SongsHistoryScreen(
             songs: fullSongs,
             bookService: _bookService,
             setFavorite: _setFavorite,
@@ -434,8 +518,9 @@ class _MainScreenState extends State<MainScreen> {
       },
       goToCategories: () async {
         final fullSongs = await _songs;
-        _pushBesideMenu(MaterialPageRoute(
-          builder: (context) => CategoriesScreen(
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.categories,
+          (context) => CategoriesScreen(
             songs: fullSongs,
             bookService: _bookService,
             setFavorite: _setFavorite,
@@ -445,8 +530,9 @@ class _MainScreenState extends State<MainScreen> {
       },
       goToCustomLists: () async {
         final fullSongs = await _songs;
-        _pushBesideMenu(MaterialPageRoute(
-          builder: (context) => CustomListsScreen(
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.lists,
+          (context) => CustomListsScreen(
             songs: fullSongs,
             bookService: _bookService,
             setFavorite: _setFavorite,
@@ -455,8 +541,9 @@ class _MainScreenState extends State<MainScreen> {
         return;
       },
       goToMusicSheetSettings: () async {
-        _pushBesideMenu(MaterialPageRoute(
-          builder: (context) => MusicSheetSettingsScreen(
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.settings,
+          (context) => MusicSheetSettingsScreen(
             songs: _songs,
           ),
         ));
@@ -471,6 +558,24 @@ class _MainScreenState extends State<MainScreen> {
         _handleLogout();
       },
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!kIsWeb) return;
+    final pinned =
+        WebMenuScope.maybeOf(context) != null && webSideMenuPinned(context);
+    final wasPinned = _wasPinnedMenu;
+    _wasPinnedMenu = pinned;
+    if (wasPinned == null || wasPinned == pinned) return;
+    if (pinned) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _adoptRootPagesIntoRail();
+      });
+    } else {
+      _releaseRailPagesToRoot();
+    }
   }
 
   @override
@@ -660,8 +765,9 @@ class _MainScreenState extends State<MainScreen> {
                     onTap: (SongSummary song) async {
                       final fullSongs = await _songs;
                       _songsHistoryService.addSong(song.id);
-                      _pushBesideMenu(MaterialPageRoute(
-                        builder: (context) => SongScreen(
+                      _pushBesideMenu(_pageRoute(
+                        WebRouteNames.song,
+                        (context) => SongScreen(
                           song: fullSongs.lookup(song)!,
                           bookService: _bookService,
                           setFavorite: _setFavorite,
