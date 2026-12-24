@@ -19,6 +19,14 @@ const double kWebSideMenuRailWidth = 72;
 /// a phone-sized browser, keep the menu as a drawer over the page.
 const double kWebPinnedMenuMinWidth = 960;
 
+/// True when the web side menu stays beside the page instead of opening as a
+/// drawer. [WebMenuScope] is installed only on web, so a wide window alone is
+/// not enough.
+bool webSideMenuPinned(BuildContext context) {
+  return WebMenuScope.maybeOf(context) != null &&
+      MediaQuery.sizeOf(context).width >= kWebPinnedMenuMinWidth;
+}
+
 /// Column width while the menu is collapsed. Opening the menu grows the column
 /// to the left, so this cap stays the collapsed size.
 double webFrameContentCap({

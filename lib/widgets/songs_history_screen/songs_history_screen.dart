@@ -81,23 +81,18 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
           ),
         ),
         actions: <Widget>[
-          IconButton(
-            icon: Icon(Icons.tonality),
-            onPressed: () {
-              BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-            },
-            iconSize: 30.0,
-          ),
           Padding(
-            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+            padding: EdgeInsets.fromLTRB(
+                0, 0, AppBarHomeButton.visible(context) ? 0 : 5, 0),
             child: IconButton(
-              icon: Icon(Icons.home),
+              icon: Icon(Icons.tonality),
               onPressed: () {
-                WebSectionNavigation.goHome(context);
+                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
               },
               iconSize: 30.0,
             ),
           ),
+          if (AppBarHomeButton.visible(context)) const AppBarHomeButton(),
         ],
       ),
       body: SafeArea(

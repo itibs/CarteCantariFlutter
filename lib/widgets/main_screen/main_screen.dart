@@ -479,9 +479,7 @@ class _MainScreenState extends State<MainScreen> {
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     final webMenu = WebMenuScope.maybeOf(context);
-    final pinnedMenu = kIsWeb &&
-        webMenu != null &&
-        MediaQuery.sizeOf(context).width >= kWebPinnedMenuMinWidth;
+    final pinnedMenu = kIsWeb && webMenu != null && webSideMenuPinned(context);
 
     return WebHomeLayout(
       pinned: pinnedMenu,

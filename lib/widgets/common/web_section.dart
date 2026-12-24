@@ -1,3 +1,4 @@
+import 'package:ccc_flutter/widgets/common/web_content_frame.dart';
 import 'package:flutter/material.dart';
 
 /// The wide-web sections shown in the side rail.
@@ -32,6 +33,28 @@ class WebSectionNavigation extends InheritedWidget {
   @override
   bool updateShouldNotify(WebSectionNavigation oldWidget) {
     return selected != oldWidget.selected;
+  }
+}
+
+/// App-bar home action. Hidden while the side menu is pinned, because that
+/// menu already opens the song list.
+class AppBarHomeButton extends StatelessWidget {
+  const AppBarHomeButton({Key? key}) : super(key: key);
+
+  /// Whether the app bar should show the home button on this page.
+  static bool visible(BuildContext context) => !webSideMenuPinned(context);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible(context)) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 0, 5, 0),
+      child: IconButton(
+        icon: const Icon(Icons.home),
+        iconSize: 30.0,
+        onPressed: () => WebSectionNavigation.goHome(context),
+      ),
+    );
   }
 }
 
