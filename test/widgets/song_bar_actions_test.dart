@@ -74,4 +74,26 @@ void main() {
       expect(split.overflow, isNot(contains(SongBarAction.project)));
     },
   );
+
+  test('subtracts horizontal safe-area padding and reserved title width', () {
+    final maxWidth = songBarActionsMaxWidth(
+      barWidth: 852,
+      hasLeading: true,
+      horizontalPadding: 118,
+      minTitleWidth: kSongBarMinTitleWidth,
+    );
+
+    expect(
+      maxWidth,
+      852 - 118 - kSongBarLeadingWidth - kSongBarMinTitleWidth,
+    );
+    expect(
+      songBarActionsMaxWidth(
+        barWidth: 100,
+        hasLeading: true,
+        horizontalPadding: 80,
+      ),
+      0,
+    );
+  });
 }

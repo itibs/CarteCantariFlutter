@@ -132,12 +132,18 @@ class _SongScreenState extends State<SongScreen> {
               return Scaffold(
                 appBar: _showToolbar
                     ? AppBar(
+                        centerTitle:
+                            orientation == Orientation.landscape ? false : null,
                         title: orientation == Orientation.landscape
                             ? _titleWidget
                             : Container(),
                         actions: _appBarActions(
                           isDark,
                           barWidth: constraints.maxWidth,
+                          horizontalPadding:
+                              MediaQuery.paddingOf(context).horizontal,
+                          reserveTitleWidth:
+                              orientation == Orientation.landscape,
                         ),
                       )
                     : null,
@@ -297,7 +303,12 @@ class _SongScreenState extends State<SongScreen> {
     }
   }
 
-  List<Widget> _appBarActions(bool isDark, {required double barWidth}) {
+  List<Widget> _appBarActions(
+    bool isDark, {
+    required double barWidth,
+    required double horizontalPadding,
+    required bool reserveTitleWidth,
+  }) {
     final actions = songBarActions(
       hasAudio: widget.song.audioUrl != null,
       hasYoutube: widget.song.youtubeLaunchUri != null,
@@ -306,6 +317,8 @@ class _SongScreenState extends State<SongScreen> {
     final maxWidth = songBarActionsMaxWidth(
       barWidth: barWidth,
       hasLeading: ModalRoute.of(context)?.canPop ?? true,
+      horizontalPadding: horizontalPadding,
+      minTitleWidth: reserveTitleWidth ? kSongBarMinTitleWidth : 0,
     );
     final split = splitSongBarActions(actions, maxWidth: maxWidth);
     final specs = <SongBarAction, _SongBarSpec>{
@@ -324,19 +337,12 @@ class _SongScreenState extends State<SongScreen> {
 
     final last = buttons.removeLast();
     buttons.add(
-      Padding(padding: const EdgeInsets.fromLTRB(0, 0, 5, 0), child: last),
-    );
-    // Keep the action row inside the space beside the back button even if a
-    // button is a few pixels wider than the estimate used to split the menu.
-    return <Widget>[
-      SizedBox(
-        width: maxWidth,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: buttons,
-        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(0, 0, songBarTrailingPadding, 0),
+        child: last,
       ),
-    ];
+    );
+    return buttons;
   }
 
   Widget _actionButton(_SongBarSpec spec) {
