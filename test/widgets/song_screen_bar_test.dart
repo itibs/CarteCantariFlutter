@@ -36,6 +36,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     required Song song,
+    EdgeInsets padding = EdgeInsets.zero,
   }) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -54,6 +55,13 @@ void main() {
           BlocProvider(create: (_) => ShowPlayHistoryCubit()),
         ],
         child: MaterialApp(
+          builder: (context, child) {
+            final mediaQuery = MediaQuery.of(context);
+            return MediaQuery(
+              data: mediaQuery.copyWith(padding: padding),
+              child: child!,
+            );
+          },
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -169,4 +177,59 @@ void main() {
     expect(find.byIcon(Icons.more_vert), findsNothing);
     expectActionsClearOfBack(tester);
   });
+
+  testWidgets(
+    'landscape with notch safe-area shows title, avoids overflow, and keeps rightmost action tappable',
+    (tester) async {
+      const padding = EdgeInsets.only(left: 59, right: 59, bottom: 21);
+      final song = _song(youtubeId: 'abc', audioUrl: 'https://example.com/a.mp3');
+      await pumpSong(
+        tester,
+        size: const Size(852, 393),
+        song: song,
+        padding: padding,
+      );
+
+      expect(tester.takeException(), isNull);
+      expectActionsClearOfBack(tester);
+
+      final appBarRect = tester.getRect(find.byType(AppBar));
+      final backRectValue = backRect(tester);
+      final titleRect = tester.getRect(find.text(song.fullTitle));
+      final zoomInRect = tester.getRect(find.byIcon(Icons.zoom_in));
+      final themeFinder = find.byIcon(Icons.tonality);
+      expect(themeFinder, findsOneWidget);
+      final themeRect = tester.getRect(themeFinder);
+
+      expect(titleRect.width, greaterThan(100));
+      expect(titleRect.left, greaterThanOrEqualTo(backRectValue.right));
+      expect(titleRect.right, lessThanOrEqualTo(zoomInRect.left));
+      expect(themeRect.right, lessThanOrEqualTo(appBarRect.right - padding.right));
+
+      await tester.tap(themeFinder);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'narrow landscape collapses rightmost actions so the title stays visible',
+    (tester) async {
+      final song = _song(youtubeId: 'abc', audioUrl: 'https://example.com/a.mp3');
+      await pumpSong(
+        tester,
+        size: const Size(500, 350),
+        song: song,
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.more_vert), findsOneWidget);
+      expectActionsClearOfBack(tester);
+
+      final titleRect = tester.getRect(find.text(song.fullTitle));
+      final backRectValue = backRect(tester);
+      expect(titleRect.width, greaterThan(100));
+      expect(titleRect.left, greaterThanOrEqualTo(backRectValue.right));
+    },
+  );
 }

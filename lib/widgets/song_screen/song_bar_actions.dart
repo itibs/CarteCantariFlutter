@@ -47,18 +47,25 @@ class SongBarSplit<T> {
   bool get showsOverflowButton => overflow.isNotEmpty;
 }
 
-/// Width left for song actions after the back button.
+/// Width left for song actions after horizontal safe-area insets, the back
+/// button, and any space reserved for the title in landscape.
 double songBarActionsMaxWidth({
   required double barWidth,
   required bool hasLeading,
+  double horizontalPadding = 0,
+  double minTitleWidth = 0,
 }) {
   final leading = hasLeading ? kSongBarLeadingWidth : 0.0;
-  final available = barWidth - leading;
+  final available = barWidth - horizontalPadding - leading - minTitleWidth;
   return available < 0 ? 0 : available;
 }
 
 /// Matches AppBar's default leading slot.
 const double kSongBarLeadingWidth = kToolbarHeight;
+
+/// Minimum width reserved for the song title and its AppBar spacing when
+/// displayed in landscape.
+const double kSongBarMinTitleWidth = 120 + 2 * NavigationToolbar.kMiddleSpacing;
 
 /// Keeps every action on the bar when they fit beside the back button.
 /// When they do not, the rightmost actions move into the overflow menu so
