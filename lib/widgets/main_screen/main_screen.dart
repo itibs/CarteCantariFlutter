@@ -477,8 +477,11 @@ class _MainScreenState extends State<MainScreen> {
         setFavorite: _setFavorite,
       ),
     ));
-    _songRouteOpen = false;
-    _openSongId = null;
+    // A hash change can open another song before this route finishes closing.
+    if (_openSongId == song.id) {
+      _songRouteOpen = false;
+      _openSongId = null;
+    }
     await _refreshCustomListBooks();
   }
 

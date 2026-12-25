@@ -7,21 +7,18 @@ import 'package:web/web.dart';
 JSFunction? _hashListener;
 void Function()? _onChanged;
 
-/// Song id captured from the startup URL. Flutter's path strategy can drop
-/// the fragment on the first load, so the boot hash is kept until it is read.
+/// Song id captured from the startup URL. Kept until the first read in case
+/// the fragment is rewritten during startup.
 String? _bootSongId;
 
-/// Uses path URLs so the fragment is free for the current song.
+/// Leaves the URL hash free for the current song.
+///
+/// Flutter's default hash strategy would treat `#CC6` as a route, and path
+/// strategy rejects this app's route names such as `web/song`. Browser history
+/// stays under this hash helper instead.
 void configureWebSongHash() {
   _bootSongId = decodeSongHash(window.location.hash);
-  usePathUrlStrategy();
-  if (_bootSongId != null) {
-    window.requestAnimationFrame(((num _) {
-      if (_bootSongId != null && decodeSongHash(window.location.hash) == null) {
-        setSongHash(_bootSongId!);
-      }
-    }).toJS);
-  }
+  setUrlStrategy(null);
 }
 
 String? currentSongIdFromHash() {
@@ -74,5 +71,5 @@ void _replaceHash(String fragment) {
   final next = fragment.isEmpty
       ? uri.replace(fragment: '').toString().replaceFirst(RegExp(r'#$'), '')
       : uri.replace(fragment: fragment).toString();
-  window.history.replaceState(null, '', next);
+  window.history.replaceState(window.history.state, '', next);
 }
