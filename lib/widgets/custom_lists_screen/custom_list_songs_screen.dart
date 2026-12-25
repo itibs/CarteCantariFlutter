@@ -192,8 +192,10 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
                       Navigator.push(
                           context,
                           WebPageRoute(
-                            settings:
-                                const RouteSettings(name: WebRouteNames.song),
+                            settings: RouteSettings(
+                              name: WebRouteNames.song,
+                              arguments: widget.songs.lookup(song)!.id,
+                            ),
                             builder: (context) => SongScreen(
                               song: widget.songs.lookup(song)!,
                               bookService: widget.bookService,

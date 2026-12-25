@@ -12,6 +12,8 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/songs_history_service.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
+import 'package:ccc_flutter/services/web_song_hash.dart';
+import 'package:ccc_flutter/services/web_song_hash_link.dart';
 import 'package:ccc_flutter/widgets/auth/web_sign_in_dialog.dart';
 import 'package:ccc_flutter/widgets/categories_screen/categories_screen.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
@@ -57,6 +59,10 @@ class _MainScreenState extends State<MainScreen> {
   BookService _bookService;
   SongsHistoryService _songsHistoryService;
   FToast _fToast;
+  bool _appliedInitialSongHash = false;
+  bool _songRouteOpen = false;
+  String? _openSongId;
+  bool _syncingSongHash = false;
 
   _MainScreenState()
       : _bookService = new BookService(),
@@ -76,6 +82,10 @@ class _MainScreenState extends State<MainScreen> {
         _books = bookPackage.books;
         _songs = bookPackage.songs;
       });
+    }
+
+    if (kIsWeb) {
+      await _applyInitialSongHash();
     }
 
     return count > 0;
@@ -156,6 +166,9 @@ class _MainScreenState extends State<MainScreen> {
           .setValue(prefs.getBool(PREFS_ALLOW_COR) ?? false);
     });
     developer.log("${DateTime.now()} Init state");
+    if (kIsWeb) {
+      listenToSongHash(_onSongHashChanged);
+    }
     _loadBooks();
 
     // Cloud sync: reflect remotely-applied favorites and custom lists in the
@@ -331,6 +344,142 @@ class _MainScreenState extends State<MainScreen> {
 
   Future<void> _shareCurrentCustomList() async {
     await shareSongList(_currentBookSongs);
+  }
+
+  @override
+  void dispose() {
+    if (kIsWeb) {
+      stopListeningToSongHash();
+    }
+    super.dispose();
+  }
+
+  /// Opens the song named by the URL hash once the catalog is ready.
+  Future<void> _applyInitialSongHash() async {
+    if (_appliedInitialSongHash) {
+      return;
+    }
+    final songs = await _songs;
+    if (songs.isEmpty) {
+      return;
+    }
+    _appliedInitialSongHash = true;
+    await _syncRouteToSongHash();
+  }
+
+  Route<dynamic>? _topRoute(NavigatorState? nav) {
+    if (nav == null) {
+      return null;
+    }
+    Route<dynamic>? top;
+    nav.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top;
+  }
+
+  bool _songRouteVisible() {
+    if (_songRouteOpen) {
+      return true;
+    }
+    if (_topRoute(_sectionNavigator.currentState)?.settings.name ==
+        WebRouteNames.song) {
+      return true;
+    }
+    return _topRoute(Navigator.maybeOf(context))?.settings.name ==
+        WebRouteNames.song;
+  }
+
+  String? _visibleSongId() {
+    if (_openSongId != null) {
+      return _openSongId;
+    }
+    final sectionTop = _topRoute(_sectionNavigator.currentState);
+    if (sectionTop?.settings.name == WebRouteNames.song) {
+      return sectionTop!.settings.arguments as String?;
+    }
+    final rootTop = _topRoute(Navigator.maybeOf(context));
+    if (rootTop?.settings.name == WebRouteNames.song) {
+      return rootTop!.settings.arguments as String?;
+    }
+    return null;
+  }
+
+  void _onSongHashChanged() {
+    if (!_appliedInitialSongHash) {
+      return;
+    }
+    _syncRouteToSongHash();
+  }
+
+  /// Matches the visible song to the current hash. Unknown or missing hashes
+  /// leave the start screen in place.
+  Future<void> _syncRouteToSongHash() async {
+    if (!kIsWeb || !mounted || _syncingSongHash) {
+      return;
+    }
+    _syncingSongHash = true;
+    try {
+      final songId = currentSongIdFromHash();
+      if (songId == null) {
+        _popSongRouteIfOpen();
+        return;
+      }
+      if (_songRouteVisible() && _visibleSongId() == songId) {
+        return;
+      }
+      final songs = await _songs;
+      if (!mounted) {
+        return;
+      }
+      final song = songById(songs, songId);
+      if (song == null) {
+        _popSongRouteIfOpen();
+        return;
+      }
+      if (_songRouteVisible()) {
+        _popSongRouteIfOpen();
+      }
+      // Do not wait for the song to close: book loading must finish, and a
+      // later hash change still needs to run.
+      unawaited(_openSong(song));
+    } finally {
+      _syncingSongHash = false;
+    }
+  }
+
+  void _popSongRouteIfOpen() {
+    if (!mounted || !_songRouteVisible()) {
+      return;
+    }
+    final sectionNav = _sectionNavigator.currentState;
+    if (_topRoute(sectionNav)?.settings.name == WebRouteNames.song &&
+        sectionNav!.canPop()) {
+      sectionNav.pop();
+      return;
+    }
+    final nav = Navigator.of(context);
+    if (_topRoute(nav)?.settings.name == WebRouteNames.song && nav.canPop()) {
+      nav.pop();
+    }
+  }
+
+  Future<void> _openSong(Song song) async {
+    _songsHistoryService.addSong(song.id);
+    _songRouteOpen = true;
+    _openSongId = song.id;
+    await _pushBesideMenu(WebPageRoute<void>(
+      settings: RouteSettings(name: WebRouteNames.song, arguments: song.id),
+      builder: (context) => SongScreen(
+        song: song,
+        bookService: _bookService,
+        setFavorite: _setFavorite,
+      ),
+    ));
+    _songRouteOpen = false;
+    _openSongId = null;
+    await _refreshCustomListBooks();
   }
 
   void _closeDrawerIfOpen() {
@@ -764,16 +913,7 @@ class _MainScreenState extends State<MainScreen> {
                     songs: _searchLyricsResults ?? _getFilteredSongs(),
                     onTap: (SongSummary song) async {
                       final fullSongs = await _songs;
-                      _songsHistoryService.addSong(song.id);
-                      _pushBesideMenu(_pageRoute(
-                        WebRouteNames.song,
-                        (context) => SongScreen(
-                          song: fullSongs.lookup(song)!,
-                          bookService: _bookService,
-                          setFavorite: _setFavorite,
-                        ),
-                      )).then((_) => _refreshCustomListBooks());
-                      return;
+                      await _openSong(fullSongs.lookup(song)!);
                     },
                   ),
                 )

@@ -7,6 +7,7 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/song_media_session.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
+import 'package:ccc_flutter/services/web_song_hash_link.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
 import 'package:ccc_flutter/widgets/common/web_section.dart';
@@ -69,6 +70,7 @@ class _SongScreenState extends State<SongScreen> {
   @override
   void initState() {
     super.initState();
+    setSongHash(widget.song.id);
     WakelockPlus.enable();
     if (widget.song.audioUrl != null) {
       _songAudioPlayer = AudioPlayer();
@@ -93,6 +95,7 @@ class _SongScreenState extends State<SongScreen> {
 
   @override
   void dispose() {
+    clearSongHash(widget.song.id);
     SongMediaSession.instance.detachSync();
     _songAudioPlayer?.dispose();
     WakelockPlus.disable();

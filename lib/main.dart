@@ -7,6 +7,7 @@ import 'blocs/settings/show_play_history/show_play_history.dart';
 import 'services/pitch_sound_service.dart';
 import 'services/song_media_session.dart';
 import 'services/sync_service.dart';
+import 'services/web_song_hash_link.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ import 'widgets/main_screen/main_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureWebSongHash();
   await SongMediaSession.instance.init();
 
   // The blocs are created up front (instead of inside the provider tree) so
