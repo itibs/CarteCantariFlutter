@@ -9,7 +9,9 @@ import 'package:ccc_flutter/services/song_media_session.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -98,6 +100,8 @@ class _SongScreenState extends State<SongScreen> {
   }
 
   void _toggleToolbar() {
+    // Hiding the bar is a phone gesture. On web the bar stays put.
+    if (kIsWeb) return;
     setState(() {
       _showToolbar = !_showToolbar;
     });
@@ -148,12 +152,16 @@ class _SongScreenState extends State<SongScreen> {
                       )
                     : null,
                 body: _showMusicSheet
-                    ? _SheetChromeTap(
-                        onTap: _toggleToolbar,
-                        child: MusicSheetBody.createMusicSheetBody(
-                          widget.musicSheet!,
-                        ),
-                      )
+                    ? (kIsWeb
+                        ? MusicSheetBody.createMusicSheetBody(
+                            widget.musicSheet!,
+                          )
+                        : _SheetChromeTap(
+                            onTap: _toggleToolbar,
+                            child: MusicSheetBody.createMusicSheetBody(
+                              widget.musicSheet!,
+                            ),
+                          ))
                     : SafeArea(
                         child: Center(
                           child: ConstrainedBox(
@@ -164,7 +172,7 @@ class _SongScreenState extends State<SongScreen> {
                                 orientation == Orientation.portrait
                                     ? GestureDetector(
                                         behavior: HitTestBehavior.opaque,
-                                        onTap: _toggleToolbar,
+                                        onTap: kIsWeb ? null : _toggleToolbar,
                                         child: SizedBox(
                                           width: double.infinity,
                                           child: Container(
@@ -186,7 +194,7 @@ class _SongScreenState extends State<SongScreen> {
                                 Expanded(
                                   child: GestureDetector(
                                     behavior: HitTestBehavior.opaque,
-                                    onTap: _toggleToolbar,
+                                    onTap: kIsWeb ? null : _toggleToolbar,
                                     child: AppScrollbar(
                                       builder: (context, controller) =>
                                           SongBody(
@@ -492,7 +500,8 @@ class _SongScreenState extends State<SongScreen> {
           }
           await Navigator.push(
             context,
-            MaterialPageRoute(
+            WebPageRoute(
+              settings: const RouteSettings(name: WebRouteNames.songLists),
               builder: (context) => CustomListsScreen(
                 songs: songs,
                 bookService: widget.bookService,

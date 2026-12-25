@@ -20,6 +20,8 @@ import 'package:ccc_flutter/widgets/common/song_list.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/main_screen/horizontal_button.dart';
 import 'package:ccc_flutter/widgets/music_sheet_settings_screen/music_sheet_settings_screen.dart';
+import 'package:ccc_flutter/widgets/common/web_content_frame.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/side_menu.dart';
 import 'package:ccc_flutter/widgets/songs_history_screen/songs_history_screen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -41,6 +43,11 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _sectionNavigator = GlobalKey<NavigatorState>();
+  final _sectionRoutes = WebRouteStack();
+  WebSection _section = WebSection.songs;
+  bool? _wasPinnedMenu;
   final _txtController = TextEditingController();
   var _books = <Book>[];
   var _songs = Future(() => Set<Song>());
@@ -326,247 +333,453 @@ class _MainScreenState extends State<MainScreen> {
     await shareSongList(_currentBookSongs);
   }
 
+  void _closeDrawerIfOpen() {
+    final scaffold = _scaffoldKey.currentState;
+    if (scaffold != null && scaffold.isDrawerOpen) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// Pushes onto the section navigator so the side rail stays on screen.
+  /// Phone and narrow web have no section navigator, so the root is used.
+  Future<T?> _pushBesideMenu<T>(Route<T> route) {
+    final sectionNav = _sectionNavigator.currentState;
+    if (sectionNav != null) return sectionNav.push(route);
+    return Navigator.of(context).push(route);
+  }
+
+  WebPageRoute<void> _pageRoute(String name, WidgetBuilder builder) {
+    return WebPageRoute<void>(
+      settings: RouteSettings(name: name),
+      builder: builder,
+    );
+  }
+
+  WebPageRoute<void> _sectionRootRoute(WebSection section) {
+    final name = switch (section) {
+      WebSection.history => WebRouteNames.history,
+      WebSection.categories => WebRouteNames.categories,
+      WebSection.lists => WebRouteNames.lists,
+      WebSection.songs => WebRouteNames.history,
+    };
+    return _pageRoute(name, (context) => _sectionScreen(section));
+  }
+
+  /// Moves pages that were pushed over the drawer layout onto the side rail.
+  void _adoptRootPagesIntoRail() {
+    if (!mounted || !webSideMenuPinned(context)) return;
+    final stack = WebRouteStackScope.maybeOf(context);
+    if (stack == null) return;
+    final routes = stack.snapshot;
+    if (routes.length <= 1) return;
+    final above = routes.skip(1).toList();
+    if (above.any((route) => route is! WebPageRoute && route is! PopupRoute)) {
+      return;
+    }
+    final pages = above.whereType<WebPageRoute>().toList();
+    if (pages.isEmpty) return;
+
+    final moved = [
+      for (final page in pages)
+        (builder: page.builder, settings: page.settings),
+    ];
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    final section =
+        webSectionForRouteName(moved.first.settings.name) ?? WebSection.songs;
+    final rest = section == WebSection.songs ? moved : moved.skip(1).toList();
+    setState(() => _section = section);
+    if (rest.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = _sectionNavigator.currentState;
+      if (nav == null) return;
+      for (final page in rest) {
+        nav.push(WebPageRoute<dynamic>(
+          builder: page.builder,
+          settings: page.settings,
+        ));
+      }
+    });
+  }
+
+  /// Puts rail pages back on the root navigator when the window becomes narrow.
+  void _releaseRailPagesToRoot() {
+    final section = _section;
+    final pushed = _sectionRoutes.snapshot.whereType<WebPageRoute>().toList();
+    final moved = [
+      for (final page in pushed)
+        (builder: page.builder, settings: page.settings),
+    ];
+    _section = WebSection.songs;
+    if (section == WebSection.songs && moved.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      if (section != WebSection.songs) {
+        nav.push(_sectionRootRoute(section));
+      }
+      for (final page in moved) {
+        nav.push(WebPageRoute<dynamic>(
+          builder: page.builder,
+          settings: page.settings,
+        ));
+      }
+    });
+  }
+
+  void _selectSection(WebSection section) {
+    _sectionNavigator.currentState?.popUntil((route) => route.isFirst);
+    if (section == _section) return;
+    setState(() => _section = section);
+  }
+
+  Widget _sectionScreen(WebSection section) {
+    return FutureBuilder<Set<Song>>(
+      future: _songs,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final songs = snapshot.data!;
+        switch (section) {
+          case WebSection.history:
+            return SongsHistoryScreen(
+              songs: songs,
+              bookService: _bookService,
+              setFavorite: _setFavorite,
+            );
+          case WebSection.categories:
+            return CategoriesScreen(
+              songs: songs,
+              bookService: _bookService,
+              setFavorite: _setFavorite,
+            );
+          case WebSection.lists:
+            return CustomListsScreen(
+              songs: songs,
+              bookService: _bookService,
+              setFavorite: _setFavorite,
+            );
+          case WebSection.songs:
+            return const SizedBox.shrink();
+        }
+      },
+    );
+  }
+
+  Widget _hostSection({required bool active, required Widget songsPage}) {
+    if (!active) return songsPage;
+    return WebSectionNavigation(
+      selected: _section,
+      select: _selectSection,
+      child: WebSectionSwitcher(
+        navigatorKey: _sectionNavigator,
+        section: _section,
+        songsPage: songsPage,
+        otherPage: _sectionScreen(_section),
+        observers: [_sectionRoutes],
+      ),
+    );
+  }
+
+  Widget _buildSideMenu({
+    required bool embedded,
+    bool collapsed = false,
+    VoidCallback? onToggle,
+    WebSection? selectedSection,
+    ValueChanged<WebSection>? onSelectSection,
+  }) {
+    return SideMenu(
+      embedded: embedded,
+      collapsed: collapsed,
+      showSongRefresh: !kIsWeb,
+      onToggle: onToggle,
+      selectedSection: selectedSection,
+      onSelectSection: onSelectSection,
+      syncBooks: () => _syncBooks().then((success) => showToast(
+          success
+              ? "Cântările au fost actualizate"
+              : "A apărut o eroare la actualizare.\nVerifică dacă ai conexiune la internet.",
+          _fToast)),
+      goToSongsHistory: () async {
+        final fullSongs = await _songs;
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.history,
+          (context) => SongsHistoryScreen(
+            songs: fullSongs,
+            bookService: _bookService,
+            setFavorite: _setFavorite,
+          ),
+        )).then((_) => _refreshCustomListBooks());
+        return;
+      },
+      goToCategories: () async {
+        final fullSongs = await _songs;
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.categories,
+          (context) => CategoriesScreen(
+            songs: fullSongs,
+            bookService: _bookService,
+            setFavorite: _setFavorite,
+          ),
+        )).then((_) => _refreshCustomListBooks());
+        return;
+      },
+      goToCustomLists: () async {
+        final fullSongs = await _songs;
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.lists,
+          (context) => CustomListsScreen(
+            songs: fullSongs,
+            bookService: _bookService,
+            setFavorite: _setFavorite,
+          ),
+        )).then((_) => _refreshCustomListBooks());
+        return;
+      },
+      goToMusicSheetSettings: () async {
+        _pushBesideMenu(_pageRoute(
+          WebRouteNames.settings,
+          (context) => MusicSheetSettingsScreen(
+            songs: _songs,
+          ),
+        ));
+        return;
+      },
+      onLogin: () {
+        _closeDrawerIfOpen();
+        _handleLogin();
+      },
+      onLogout: () {
+        _closeDrawerIfOpen();
+        _handleLogout();
+      },
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!kIsWeb) return;
+    final pinned =
+        WebMenuScope.maybeOf(context) != null && webSideMenuPinned(context);
+    final wasPinned = _wasPinnedMenu;
+    _wasPinnedMenu = pinned;
+    if (wasPinned == null || wasPinned == pinned) return;
+    if (pinned) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _adoptRootPagesIntoRail();
+      });
+    } else {
+      _releaseRailPagesToRoot();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final webMenu = WebMenuScope.maybeOf(context);
+    final pinnedMenu = kIsWeb && webMenu != null && webSideMenuPinned(context);
 
-    return Scaffold(
-      drawer: SideMenu(
-        syncBooks: () => _syncBooks().then((success) => showToast(
-            success
-                ? "Cântările au fost actualizate"
-                : "A apărut o eroare la actualizare.\nVerifică dacă ai conexiune la internet.",
-            _fToast)),
-        goToSongsHistory: () async {
-          final fullSongs = await _songs;
-          Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => SongsHistoryScreen(
-                  songs: fullSongs,
-                  bookService: _bookService,
-                  setFavorite: _setFavorite,
-                ),
-              )).then((_) => _refreshCustomListBooks());
-          return;
-        },
-        goToCategories: () async {
-          final fullSongs = await _songs;
-          Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => CategoriesScreen(
-                  songs: fullSongs,
-                  bookService: _bookService,
-                  setFavorite: _setFavorite,
-                ),
-              )).then((_) => _refreshCustomListBooks());
-          return;
-        },
-        goToCustomLists: () async {
-          final fullSongs = await _songs;
-          Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => CustomListsScreen(
-                  songs: fullSongs,
-                  bookService: _bookService,
-                  setFavorite: _setFavorite,
-                ),
-              )).then((_) => _refreshCustomListBooks());
-          return;
-        },
-        goToMusicSheetSettings: () async {
-          Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MusicSheetSettingsScreen(
-                  songs: _songs,
-                ),
-              ));
-          return;
-        },
-        onLogin: () {
-          Navigator.pop(context); // close the drawer
-          _handleLogin();
-        },
-        onLogout: () {
-          Navigator.pop(context); // close the drawer
-          _handleLogout();
-        },
-      ),
-      appBar: AppBar(
-        title: DropdownButton<String>(
-          value: _crtBookId,
-          isExpanded: true,
-          dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
-          iconEnabledColor:
-              Theme.of(context).primaryTextTheme.titleLarge!.color,
-          onChanged: _changeBook,
-          items: _books.map((Book book) {
-            return DropdownMenuItem<String>(
-                value: book.id,
-                child: Row(
-                  children: <Widget>[
-                    book.id == FAVORITES_ID
-                        ? Padding(
-                            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                            child: Icon(Icons.star,
-                                color: isDark
-                                    ? COLOR_DARK_FAVORITE
-                                    : COLOR_FAVORITE))
-                        : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
+    return WebHomeLayout(
+      pinned: pinnedMenu,
+      menuWidth: webMenu?.width ?? kWebSideMenuRailWidth,
+      menu: pinnedMenu
+          ? _buildSideMenu(
+              embedded: true,
+              collapsed: !webMenu.expanded,
+              onToggle: webMenu.toggle,
+              selectedSection: _section,
+              onSelectSection: _selectSection,
+            )
+          : const SizedBox.shrink(),
+      page: _hostSection(
+        active: pinnedMenu,
+        songsPage: Scaffold(
+          // The wide layout has no drawer. A global key here collides when a
+          // fast section change still has the previous list in the fade.
+          key: pinnedMenu ? null : _scaffoldKey,
+          drawer: pinnedMenu ? null : _buildSideMenu(embedded: false),
+          appBar: AppBar(
+            title: DropdownButton<String>(
+              value: _crtBookId,
+              isExpanded: true,
+              dropdownColor: Theme.of(context).appBarTheme.backgroundColor,
+              iconEnabledColor:
+                  Theme.of(context).primaryTextTheme.titleLarge!.color,
+              onChanged: _changeBook,
+              items: _books.map((Book book) {
+                return DropdownMenuItem<String>(
+                    value: book.id,
+                    child: Row(
+                      children: <Widget>[
+                        book.id == FAVORITES_ID
                             ? Padding(
                                 padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-                                child: Icon(Icons.playlist_play,
-                                    color: Colors.white))
-                            : Container(),
-                    Flexible(
-                      child: Text(
-                        _getBookTitleById(book.id),
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 22.0,
-                          color: Colors.white,
-                          fontWeight: book.id == _crtBookId
-                              ? FontWeight.bold
-                              : FontWeight.w300,
+                                child: Icon(Icons.star,
+                                    color: isDark
+                                        ? COLOR_DARK_FAVORITE
+                                        : COLOR_FAVORITE))
+                            : book.id.startsWith(CUSTOM_LIST_ID_PREFIX)
+                                ? Padding(
+                                    padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+                                    child: Icon(Icons.playlist_play,
+                                        color: Colors.white))
+                                : Container(),
+                        Flexible(
+                          child: Text(
+                            _getBookTitleById(book.id),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 22.0,
+                              color: Colors.white,
+                              fontWeight: book.id == _crtBookId
+                                  ? FontWeight.bold
+                                  : FontWeight.w300,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ));
-          }).toList(),
-          underline: Container(),
-        ),
-        actions: <Widget>[
-          if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
-            IconButton(
-              tooltip: 'Distribuie',
-              icon: Icon(Icons.share),
-              onPressed: _shareCurrentCustomList,
-              iconSize: 30.0,
-            ),
-          Padding(
-            child: IconButton(
-              icon: Icon(Icons.tonality),
-              onPressed: () {
-                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-              },
-              iconSize: 30.0,
-            ),
-            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-          )
-        ],
-      ),
-      body: SafeArea(
-        // The app bar already clears the status bar. In landscape the
-        // camera cutout sits on the side. The system home buttons cover
-        // the bottom in both orientations, so the list stays above them
-        // and the rows remain tappable.
-        top: false,
-        left: landscape,
-        right: landscape,
-        bottom: true,
-        child: Column(
-          children: <Widget>[
-            Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-                child: LayoutBuilder(builder: (context, constraints) {
-                  if (constraints.maxWidth < 450) {
-                    return Column(
-                      verticalDirection: VerticalDirection.up,
-                      children: <Widget>[
-                        HorizontalButton(
-                          callback: _searchLyrics,
-                          visible: _searchLyricsResults == null &&
-                              _searchString.trim().length > 0,
-                          text: "Caută în versuri",
-                          color: COLOR_DARKER_BLUE,
-                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                        ),
-                        HorizontalButton(
-                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                              _searchString.trim().length > 0,
-                          text: "Caută în toate cărțile",
-                          color: COLOR_DARKER_BLUE,
-                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                        ),
-                        SearchBox(
-                            txtController: _txtController,
-                            onTextChanged: (text) => setState(() {
-                                  _searchString = getSearchable(text);
-                                  _searchLyricsResults = null;
-                                }),
-                            onClear: () => setState(() {
-                                  _searchString = "";
-                                  _searchLyricsResults = null;
-                                })),
                       ],
-                    );
-                  }
-                  return Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: SearchBox(
-                            txtController: _txtController,
-                            onTextChanged: (text) => setState(() {
-                                  _searchString = getSearchable(text);
-                                  _searchLyricsResults = null;
-                                }),
-                            onClear: () => setState(() {
-                                  _searchString = "";
-                                  _searchLyricsResults = null;
-                                })),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                        child: HorizontalButton(
-                          callback: _searchLyrics,
-                          visible: _searchLyricsResults == null &&
-                              _searchString.trim().length > 0,
-                          text: "Versuri",
-                          color: COLOR_DARKER_BLUE,
-                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
-                        child: HorizontalButton(
-                          callback: () => _changeBook(ALL_SONGS_BOOK_ID),
-                          visible: _crtBookId != ALL_SONGS_BOOK_ID &&
-                              _searchString.trim().length > 0,
-                          text: "Toate cărțile",
-                          color: COLOR_DARKER_BLUE,
-                          darkColor: COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
-                        ),
-                      ),
-                    ],
-                  );
-                })),
-            Expanded(
-              child: SongList(
-                songs: _searchLyricsResults ?? _getFilteredSongs(),
-                onTap: (SongSummary song) async {
-                  final fullSongs = await _songs;
-                  _songsHistoryService.addSong(song.id);
-                  Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => SongScreen(
+                    ));
+              }).toList(),
+              underline: Container(),
+            ),
+            actions: <Widget>[
+              if (_isCustomListSelected && _currentBookSongs.isNotEmpty)
+                IconButton(
+                  tooltip: 'Distribuie',
+                  icon: Icon(Icons.share),
+                  onPressed: _shareCurrentCustomList,
+                  iconSize: 30.0,
+                ),
+              Padding(
+                child: IconButton(
+                  icon: Icon(Icons.tonality),
+                  onPressed: () {
+                    BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
+                  },
+                  iconSize: 30.0,
+                ),
+                padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+              )
+            ],
+          ),
+          body: SafeArea(
+            // The app bar already clears the status bar. In landscape the
+            // camera cutout sits on the side. The system home buttons cover
+            // the bottom in both orientations, so the list stays above them
+            // and the rows remain tappable.
+            top: false,
+            left: landscape,
+            right: landscape,
+            bottom: true,
+            child: Column(
+              children: <Widget>[
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
+                    child: LayoutBuilder(builder: (context, constraints) {
+                      if (constraints.maxWidth < 450) {
+                        return Column(
+                          verticalDirection: VerticalDirection.up,
+                          children: <Widget>[
+                            HorizontalButton(
+                              callback: _searchLyrics,
+                              visible: _searchLyricsResults == null &&
+                                  _searchString.trim().length > 0,
+                              text: "Caută în versuri",
+                              color: COLOR_DARKER_BLUE,
+                              darkColor:
+                                  COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                            ),
+                            HorizontalButton(
+                              callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                              visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                                  _searchString.trim().length > 0,
+                              text: "Caută în toate cărțile",
+                              color: COLOR_DARKER_BLUE,
+                              darkColor:
+                                  COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                            ),
+                            SearchBox(
+                                txtController: _txtController,
+                                onTextChanged: (text) => setState(() {
+                                      _searchString = getSearchable(text);
+                                      _searchLyricsResults = null;
+                                    }),
+                                onClear: () => setState(() {
+                                      _searchString = "";
+                                      _searchLyricsResults = null;
+                                    })),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: SearchBox(
+                                txtController: _txtController,
+                                onTextChanged: (text) => setState(() {
+                                      _searchString = getSearchable(text);
+                                      _searchLyricsResults = null;
+                                    }),
+                                onClear: () => setState(() {
+                                      _searchString = "";
+                                      _searchLyricsResults = null;
+                                    })),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                            child: HorizontalButton(
+                              callback: _searchLyrics,
+                              visible: _searchLyricsResults == null &&
+                                  _searchString.trim().length > 0,
+                              text: "Versuri",
+                              color: COLOR_DARKER_BLUE,
+                              darkColor:
+                                  COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(5, 0, 5, 0),
+                            child: HorizontalButton(
+                              callback: () => _changeBook(ALL_SONGS_BOOK_ID),
+                              visible: _crtBookId != ALL_SONGS_BOOK_ID &&
+                                  _searchString.trim().length > 0,
+                              text: "Toate cărțile",
+                              color: COLOR_DARKER_BLUE,
+                              darkColor:
+                                  COLOR_LIGHT_BLUE.withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ],
+                      );
+                    })),
+                Expanded(
+                  child: SongList(
+                    songs: _searchLyricsResults ?? _getFilteredSongs(),
+                    onTap: (SongSummary song) async {
+                      final fullSongs = await _songs;
+                      _songsHistoryService.addSong(song.id);
+                      _pushBesideMenu(_pageRoute(
+                        WebRouteNames.song,
+                        (context) => SongScreen(
                           song: fullSongs.lookup(song)!,
                           bookService: _bookService,
                           setFavorite: _setFavorite,
                         ),
                       )).then((_) => _refreshCustomListBooks());
-                  return;
-                },
-              ),
-            )
-          ],
+                      return;
+                    },
+                  ),
+                )
+              ],
+            ),
+          ),
         ),
       ),
     );

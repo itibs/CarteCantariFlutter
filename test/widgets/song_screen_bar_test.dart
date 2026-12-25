@@ -4,6 +4,7 @@ import 'package:ccc_flutter/blocs/theme/theme_bloc.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/song_screen/song_screen.dart';
+import 'package:ccc_flutter/widgets/song_screen/text_body/song_body.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -232,4 +233,22 @@ void main() {
       expect(titleRect.left, greaterThanOrEqualTo(backRectValue.right));
     },
   );
+
+  testWidgets('tapping the lyrics hides the app bar and a second tap shows it',
+      (tester) async {
+    await pumpSong(
+      tester,
+      size: const Size(390, 844),
+      song: _song(),
+    );
+
+    expect(find.byType(AppBar), findsOneWidget);
+    await tester.tap(find.byType(SongBody));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsNothing);
+
+    await tester.tap(find.byType(SongBody));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppBar), findsOneWidget);
+  });
 }

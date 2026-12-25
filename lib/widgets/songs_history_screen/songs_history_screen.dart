@@ -5,6 +5,7 @@ import 'package:ccc_flutter/models/song_history_entry.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/songs_history_service.dart';
 import 'package:ccc_flutter/widgets/common/search_box.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/songs_history_screen/songs_history_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,23 +81,18 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
           ),
         ),
         actions: <Widget>[
-          IconButton(
-            icon: Icon(Icons.tonality),
-            onPressed: () {
-              BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-            },
-            iconSize: 30.0,
-          ),
           Padding(
-            padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
+            padding: EdgeInsets.fromLTRB(
+                0, 0, AppBarHomeButton.visible(context) ? 0 : 5, 0),
             child: IconButton(
-              icon: Icon(Icons.home),
+              icon: Icon(Icons.tonality),
               onPressed: () {
-                Navigator.popUntil(context, ModalRoute.withName('/'));
+                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
               },
               iconSize: 30.0,
             ),
           ),
+          if (AppBarHomeButton.visible(context)) const AppBarHomeButton(),
         ],
       ),
       body: SafeArea(
@@ -133,7 +129,8 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
                 onTap: (Song song) async {
                   Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      WebPageRoute(
+                        settings: const RouteSettings(name: WebRouteNames.song),
                         builder: (context) => SongScreen(
                           song: song,
                           bookService: widget.bookService,

@@ -4,6 +4,7 @@ import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/widgets/common/song_list.dart';
+import 'package:ccc_flutter/widgets/common/web_section.dart';
 import 'package:ccc_flutter/widgets/common/song_list_share.dart';
 import 'package:ccc_flutter/widgets/song_screen/song_screen.dart';
 import 'package:flutter/material.dart';
@@ -45,8 +46,7 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
 
   void _resolveSongs() {
     setState(() {
-      _listSongs =
-          widget.bookService.resolveListSongs(widget.list, _catalog());
+      _listSongs = widget.bookService.resolveListSongs(widget.list, _catalog());
     });
   }
 
@@ -83,8 +83,7 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text("Ordinea implicită"),
-        content: Text(
-            "Sigur vrei să revii la ordinea implicită a cântărilor?"),
+        content: Text("Sigur vrei să revii la ordinea implicită a cântărilor?"),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -137,24 +136,24 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
               onPressed: _shareList,
               iconSize: 30.0,
             ),
-          IconButton(
-            icon: Icon(Icons.tonality),
-            onPressed: () {
-              BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
-            },
-            iconSize: 30.0,
-          ),
-          if (widget.showHomeButton)
-            Padding(
-              padding: EdgeInsets.fromLTRB(0, 0, 5, 0),
-              child: IconButton(
-                icon: Icon(Icons.home),
-                onPressed: () {
-                  Navigator.popUntil(context, ModalRoute.withName('/'));
-                },
-                iconSize: 30.0,
-              ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+                0,
+                0,
+                widget.showHomeButton && !AppBarHomeButton.visible(context)
+                    ? 5
+                    : 0,
+                0),
+            child: IconButton(
+              icon: Icon(Icons.tonality),
+              onPressed: () {
+                BlocProvider.of<ThemeBloc>(context).add(ThemeChanged());
+              },
+              iconSize: 30.0,
             ),
+          ),
+          if (widget.showHomeButton && AppBarHomeButton.visible(context))
+            const AppBarHomeButton(),
         ],
       ),
       body: _listSongs.isEmpty
@@ -192,7 +191,9 @@ class _CustomListSongsScreenState extends State<CustomListSongsScreen> {
                     onTap: (SongSummary song) async {
                       Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          WebPageRoute(
+                            settings:
+                                const RouteSettings(name: WebRouteNames.song),
                             builder: (context) => SongScreen(
                               song: widget.songs.lookup(song)!,
                               bookService: widget.bookService,
