@@ -30,6 +30,7 @@ import 'save_to_list_sheet.dart';
 import 'song_audio_mini_player.dart';
 import 'song_bar_actions.dart';
 import 'text_body/song_body.dart';
+import 'web_song_share_dialog.dart';
 
 class SongScreen extends StatefulWidget {
   final Song song;
@@ -447,6 +448,14 @@ class _SongScreenState extends State<SongScreen> {
           label: 'Distribuie',
           tooltip: 'Distribuie',
           onPressed: () {
+            if (kIsWeb) {
+              showWebSongShareDialog(
+                context: context,
+                pageUrl: currentPageUrl(),
+                songText: widget.song.text,
+              );
+              return;
+            }
             SharePlus.instance.share(ShareParams(text: widget.song.text));
           },
         );

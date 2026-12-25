@@ -4,6 +4,9 @@ void configureWebSongHash() {}
 /// Current song id from the URL hash. Always null off the web.
 String? currentSongIdFromHash() => null;
 
+/// Current page URL, including the song hash. Empty off the web.
+String currentPageUrl() => '';
+
 /// Writes [songId] into the URL hash. No-op off the web.
 void setSongHash(String songId) {}
 

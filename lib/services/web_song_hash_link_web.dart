@@ -30,6 +30,9 @@ String? currentSongIdFromHash() {
   return _bootSongId;
 }
 
+/// Full page URL, including the song hash when a song is open.
+String currentPageUrl() => window.location.href;
+
 void setSongHash(String songId) {
   _bootSongId = null;
   _replaceHash(encodeSongHash(songId));
