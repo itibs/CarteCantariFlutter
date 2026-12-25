@@ -7,6 +7,7 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:ccc_flutter/services/song_media_session.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
+import 'package:ccc_flutter/services/web_song_hash_link.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:ccc_flutter/widgets/common/popup_menu_item_label.dart';
 import 'package:ccc_flutter/widgets/common/web_section.dart';
@@ -29,6 +30,7 @@ import 'save_to_list_sheet.dart';
 import 'song_audio_mini_player.dart';
 import 'song_bar_actions.dart';
 import 'text_body/song_body.dart';
+import 'web_song_share_dialog.dart';
 
 class SongScreen extends StatefulWidget {
   final Song song;
@@ -69,6 +71,7 @@ class _SongScreenState extends State<SongScreen> {
   @override
   void initState() {
     super.initState();
+    setSongHash(widget.song.id);
     WakelockPlus.enable();
     if (widget.song.audioUrl != null) {
       _songAudioPlayer = AudioPlayer();
@@ -93,6 +96,7 @@ class _SongScreenState extends State<SongScreen> {
 
   @override
   void dispose() {
+    clearSongHash(widget.song.id);
     SongMediaSession.instance.detachSync();
     _songAudioPlayer?.dispose();
     WakelockPlus.disable();
@@ -444,6 +448,14 @@ class _SongScreenState extends State<SongScreen> {
           label: 'Distribuie',
           tooltip: 'Distribuie',
           onPressed: () {
+            if (kIsWeb) {
+              showWebSongShareDialog(
+                context: context,
+                pageUrl: currentPageUrl(),
+                songText: widget.song.text,
+              );
+              return;
+            }
             SharePlus.instance.share(ShareParams(text: widget.song.text));
           },
         );

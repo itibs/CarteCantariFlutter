@@ -130,7 +130,10 @@ class _SongsHistoryScreenState extends State<SongsHistoryScreen> {
                   Navigator.push(
                       context,
                       WebPageRoute(
-                        settings: const RouteSettings(name: WebRouteNames.song),
+                        settings: RouteSettings(
+                          name: WebRouteNames.song,
+                          arguments: song.id,
+                        ),
                         builder: (context) => SongScreen(
                           song: song,
                           bookService: widget.bookService,
