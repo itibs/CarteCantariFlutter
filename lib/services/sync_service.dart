@@ -250,8 +250,6 @@ class SyncService {
           prefs.getDouble(PREFS_TEXT_SIZE_KEY) ?? UserData.DEFAULT_TEXT_SIZE,
       showKeySignatures:
           prefs.getBool(PREFS_SETTINGS_SHOW_KEY_SIGNATURES) ?? false,
-      customListsCustomOrder:
-          prefs.getBool(PREFS_CUSTOM_LISTS_CUSTOM_ORDER) ?? false,
       allowJubilate: prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false,
       allowCor: prefs.getBool(PREFS_ALLOW_COR) ?? false,
       updatedAt: prefs.getInt(PREFS_SYNC_UPDATED_AT) ??
@@ -270,8 +268,6 @@ class SyncService {
     await prefs.setDouble(PREFS_TEXT_SIZE_KEY, data.textSize);
     await prefs.setBool(
         PREFS_SETTINGS_SHOW_KEY_SIGNATURES, data.showKeySignatures);
-    await prefs.setBool(
-        PREFS_CUSTOM_LISTS_CUSTOM_ORDER, data.customListsCustomOrder);
     await prefs.setBool(PREFS_ALLOW_JUBILATE, data.allowJubilate);
     await prefs.setBool(PREFS_ALLOW_COR, data.allowCor);
     await prefs.setInt(PREFS_SYNC_UPDATED_AT, data.updatedAt);
@@ -284,10 +280,9 @@ class SyncService {
   }
 
   void _refreshLiveState(UserData data) {
-    final themeIdx =
-        data.appTheme >= 0 && data.appTheme < AppTheme.values.length
-            ? data.appTheme
-            : UserData.DEFAULT_APP_THEME;
+    final themeIdx = data.appTheme >= 0 && data.appTheme < AppTheme.values.length
+        ? data.appTheme
+        : UserData.DEFAULT_APP_THEME;
     // ThemeLoaded only updates the UI; prefs were already written above.
     themeBloc.add(ThemeLoaded(theme: AppTheme.values[themeIdx]));
     showKeySignaturesCubit.setValue(data.showKeySignatures);
@@ -299,8 +294,7 @@ class SyncService {
   Future<void> _snapshotAnonymous(SharedPreferences prefs) async {
     final favorites = await _favoritesRepository.getFavorites();
     final customLists = await _customListsRepository.getLists();
-    await prefs.setString(
-        PREFS_ANON_FAVORITES, json.encode(favorites.toList()));
+    await prefs.setString(PREFS_ANON_FAVORITES, json.encode(favorites.toList()));
     await prefs.setString(PREFS_ANON_CUSTOM_LISTS,
         json.encode(customLists.map((list) => list.toJson()).toList()));
     await prefs.setInt(PREFS_ANON_APP_THEME,
@@ -309,8 +303,6 @@ class SyncService {
         prefs.getDouble(PREFS_TEXT_SIZE_KEY) ?? UserData.DEFAULT_TEXT_SIZE);
     await prefs.setBool(PREFS_ANON_SHOW_KEY_SIGNATURES,
         prefs.getBool(PREFS_SETTINGS_SHOW_KEY_SIGNATURES) ?? false);
-    await prefs.setBool(PREFS_ANON_CUSTOM_LISTS_CUSTOM_ORDER,
-        prefs.getBool(PREFS_CUSTOM_LISTS_CUSTOM_ORDER) ?? false);
     await prefs.setBool(PREFS_ANON_ALLOW_JUBILATE,
         prefs.getBool(PREFS_ALLOW_JUBILATE) ?? false);
     await prefs.setBool(
@@ -327,7 +319,6 @@ class SyncService {
     await prefs.setInt(PREFS_ANON_APP_THEME, UserData.DEFAULT_APP_THEME);
     await prefs.setDouble(PREFS_ANON_TEXT_SIZE, UserData.DEFAULT_TEXT_SIZE);
     await prefs.setBool(PREFS_ANON_SHOW_KEY_SIGNATURES, false);
-    await prefs.setBool(PREFS_ANON_CUSTOM_LISTS_CUSTOM_ORDER, false);
     await prefs.setBool(PREFS_ANON_ALLOW_JUBILATE, false);
     await prefs.setBool(PREFS_ANON_ALLOW_COR, false);
     await prefs.setBool(PREFS_ANON_SNAPSHOT_EXISTS, true);
@@ -345,16 +336,13 @@ class SyncService {
               .toSet();
       snapshot = UserData(
         favorites: favorites,
-        customLists:
-            _customListsFromPrefs(prefs.getString(PREFS_ANON_CUSTOM_LISTS)),
+        customLists: _customListsFromPrefs(prefs.getString(PREFS_ANON_CUSTOM_LISTS)),
         appTheme:
             prefs.getInt(PREFS_ANON_APP_THEME) ?? UserData.DEFAULT_APP_THEME,
-        textSize:
-            prefs.getDouble(PREFS_ANON_TEXT_SIZE) ?? UserData.DEFAULT_TEXT_SIZE,
+        textSize: prefs.getDouble(PREFS_ANON_TEXT_SIZE) ??
+            UserData.DEFAULT_TEXT_SIZE,
         showKeySignatures:
             prefs.getBool(PREFS_ANON_SHOW_KEY_SIGNATURES) ?? false,
-        customListsCustomOrder:
-            prefs.getBool(PREFS_ANON_CUSTOM_LISTS_CUSTOM_ORDER) ?? false,
         allowJubilate: prefs.getBool(PREFS_ANON_ALLOW_JUBILATE) ?? false,
         allowCor: prefs.getBool(PREFS_ANON_ALLOW_COR) ?? false,
         updatedAt: now,
@@ -371,8 +359,6 @@ class SyncService {
     await prefs.setDouble(PREFS_TEXT_SIZE_KEY, snapshot.textSize);
     await prefs.setBool(
         PREFS_SETTINGS_SHOW_KEY_SIGNATURES, snapshot.showKeySignatures);
-    await prefs.setBool(
-        PREFS_CUSTOM_LISTS_CUSTOM_ORDER, snapshot.customListsCustomOrder);
     await prefs.setBool(PREFS_ALLOW_JUBILATE, snapshot.allowJubilate);
     await prefs.setBool(PREFS_ALLOW_COR, snapshot.allowCor);
 
@@ -382,7 +368,6 @@ class SyncService {
     await prefs.remove(PREFS_ANON_APP_THEME);
     await prefs.remove(PREFS_ANON_TEXT_SIZE);
     await prefs.remove(PREFS_ANON_SHOW_KEY_SIGNATURES);
-    await prefs.remove(PREFS_ANON_CUSTOM_LISTS_CUSTOM_ORDER);
     await prefs.remove(PREFS_ANON_ALLOW_JUBILATE);
     await prefs.remove(PREFS_ANON_ALLOW_COR);
     await prefs.remove(PREFS_SYNC_DIRTY);
