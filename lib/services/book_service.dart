@@ -1,3 +1,4 @@
+import 'package:ccc_flutter/constants.dart';
 import 'package:ccc_flutter/models/book.dart';
 import 'package:ccc_flutter/models/book_package.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
@@ -14,6 +15,7 @@ import 'package:ccc_flutter/repositories/favorites_repository/favorites_reposito
 import 'package:ccc_flutter/repositories/favorites_repository/favorites_web_repository.dart';
 import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class BookService {
   IBookRepository _bookRepository;
@@ -25,6 +27,7 @@ class BookService {
 
   Future<List<CustomList>>? _customListsFuture;
   List<CustomList>? _customLists;
+  bool? _listsCustomOrder;
 
   /// Full songs from the latest book package.
   Future<Set<Song>>? _songsFuture;
@@ -39,9 +42,7 @@ class BookService {
       : _bookRepository = bookRepository ??
             (kIsWeb ? BookServerRepository() : BookMobileRepository()),
         _favoritesRepository = favoritesRepository ??
-            (kIsWeb
-                ? FavoritesWebRepository()
-                : FavoritesMobileRepository()),
+            (kIsWeb ? FavoritesWebRepository() : FavoritesMobileRepository()),
         _customListsRepository = customListsRepository ??
             (kIsWeb
                 ? CustomListsWebRepository()
@@ -56,6 +57,11 @@ class BookService {
 
   Future<void> _ensureCustomListsLoaded() async {
     _customLists ??= await _customListsFuture;
+    if (_listsCustomOrder == null) {
+      final prefs = await SharedPreferences.getInstance();
+      _listsCustomOrder =
+          prefs.getBool(PREFS_CUSTOM_LISTS_CUSTOM_ORDER) ?? false;
+    }
   }
 
   /// Drops the in-memory favorites cache so the next book load re-reads them
@@ -70,6 +76,7 @@ class BookService {
   void reloadCustomLists() {
     _customLists = null;
     _customListsFuture = _customListsRepository.getLists();
+    _listsCustomOrder = null;
   }
 
   Stream<BookPackage> getBookPackage({bool forceResync = false}) async* {
@@ -130,6 +137,42 @@ class BookService {
   Future<List<CustomList>> getCustomLists() async {
     await _ensureCustomListsLoaded();
     return _customLists!;
+  }
+
+  /// True when Listele mele should show the saved list order instead of
+  /// sorting by name.
+  Future<bool> listsUseCustomOrder() async {
+    await _ensureCustomListsLoaded();
+    return _listsCustomOrder ?? false;
+  }
+
+  /// Saves [listIds] as the custom order of the lists themselves.
+  /// Song order inside each list is left unchanged.
+  Future<void> setCustomListsOrder(List<String> listIds) async {
+    await _ensureCustomListsLoaded();
+    final byId = {for (final list in _customLists!) list.id: list};
+    final reordered = <CustomList>[
+      for (final id in listIds)
+        if (byId.containsKey(id)) byId.remove(id)!,
+      ...byId.values,
+    ];
+    _customLists!
+      ..clear()
+      ..addAll(reordered);
+    _listsCustomOrder = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PREFS_CUSTOM_LISTS_CUSTOM_ORDER, true);
+    await _persistCustomLists();
+  }
+
+  /// Returns Listele mele to name order. The saved list sequence is kept
+  /// so a later custom reorder can start from it.
+  Future<void> resetCustomListsOrder() async {
+    await _ensureCustomListsLoaded();
+    _listsCustomOrder = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(PREFS_CUSTOM_LISTS_CUSTOM_ORDER, false);
+    SyncService.instance?.notifyLocalChange();
   }
 
   /// Full songs loaded with the book package. Empty until the first load.

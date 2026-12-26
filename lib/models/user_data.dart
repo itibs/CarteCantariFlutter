@@ -9,6 +9,7 @@ class UserData extends Equatable {
 
   final Set<String> favorites;
   final List<CustomList> customLists;
+
   /// False when an older cloud payload omitted custom lists; local lists
   /// should be kept and uploaded rather than replaced with empty.
   final bool hasCustomLists;
@@ -17,6 +18,7 @@ class UserData extends Equatable {
   final bool showKeySignatures;
   final bool allowJubilate;
   final bool allowCor;
+  final bool customListsCustomOrder;
   final int updatedAt;
 
   const UserData({
@@ -28,18 +30,20 @@ class UserData extends Equatable {
     required this.showKeySignatures,
     required this.allowJubilate,
     required this.allowCor,
+    this.customListsCustomOrder = false,
     required this.updatedAt,
   });
 
   UserData.defaults({required this.updatedAt})
-      :         favorites = const {},
+      : favorites = const {},
         customLists = const [],
         hasCustomLists = true,
         appTheme = DEFAULT_APP_THEME,
         textSize = DEFAULT_TEXT_SIZE,
         showKeySignatures = false,
         allowJubilate = false,
-        allowCor = false;
+        allowCor = false,
+        customListsCustomOrder = false;
 
   factory UserData.fromJson(Map<String, dynamic> json) {
     final settings = (json['settings'] as Map<String, dynamic>?) ?? const {};
@@ -53,6 +57,8 @@ class UserData extends Equatable {
       appTheme: (settings['theme'] as num?)?.toInt() ?? DEFAULT_APP_THEME,
       textSize: (settings['textSize'] as num?)?.toDouble() ?? DEFAULT_TEXT_SIZE,
       showKeySignatures: settings['showKeySignatures'] as bool? ?? false,
+      customListsCustomOrder:
+          settings['customListsCustomOrder'] as bool? ?? false,
       allowJubilate: unlocks['allowJubilate'] as bool? ?? false,
       allowCor: unlocks['allowCor'] as bool? ?? false,
       updatedAt: (json['updated_at'] as num?)?.toInt() ?? 0,
@@ -77,6 +83,7 @@ class UserData extends Equatable {
         'theme': appTheme,
         'textSize': textSize,
         'showKeySignatures': showKeySignatures,
+        'customListsCustomOrder': customListsCustomOrder,
       },
       'unlocks': {
         'allowJubilate': allowJubilate,
@@ -96,6 +103,7 @@ class UserData extends Equatable {
         showKeySignatures,
         allowJubilate,
         allowCor,
+        customListsCustomOrder,
         updatedAt,
       ];
 }

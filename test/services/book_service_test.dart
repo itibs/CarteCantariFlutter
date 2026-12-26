@@ -6,6 +6,7 @@ import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/mocks.dart';
 
@@ -43,6 +44,7 @@ void main() {
   });
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     bookRepository = MockBookRepository();
     favoritesRepository = MockFavoritesRepository();
     customListsRepository = MockCustomListsRepository();
@@ -140,9 +142,10 @@ void main() {
       final service = buildService({});
       await service.setFavorite(summary('CC', 1, 'Alpha'), true);
 
-      final captured = verify(() => favoritesRepository.storeFavorites(captureAny()))
-          .captured
-          .single as Set<String>;
+      final captured =
+          verify(() => favoritesRepository.storeFavorites(captureAny()))
+              .captured
+              .single as Set<String>;
       expect(captured, contains('CC1'));
     });
 
@@ -150,9 +153,10 @@ void main() {
       final service = buildService({'CC1', '1 Alpha'});
       await service.setFavorite(summary('CC', 1, 'Alpha'), false);
 
-      final captured = verify(() => favoritesRepository.storeFavorites(captureAny()))
-          .captured
-          .single as Set<String>;
+      final captured =
+          verify(() => favoritesRepository.storeFavorites(captureAny()))
+              .captured
+              .single as Set<String>;
       expect(captured, isNot(contains('CC1')));
       expect(captured, isNot(contains('1 Alpha')));
     });
@@ -167,16 +171,17 @@ void main() {
       expect(list.id, isNotEmpty);
       expect(list.pinned, isFalse);
 
-      final stored = verify(() => customListsRepository.storeLists(captureAny()))
-          .captured
-          .single as List<CustomList>;
+      final stored =
+          verify(() => customListsRepository.storeLists(captureAny()))
+              .captured
+              .single as List<CustomList>;
       expect(stored.map((l) => l.name), ['Seara']);
       expect(await service.getCustomLists(), hasLength(1));
     });
 
     test('renameList changes the name and persists', () async {
-      final service = buildService({},
-          customLists: [CustomList(id: '1', name: 'Veche')]);
+      final service =
+          buildService({}, customLists: [CustomList(id: '1', name: 'Veche')]);
       await service.renameList('1', 'Nouă');
 
       final lists = await service.getCustomLists();
@@ -196,19 +201,41 @@ void main() {
     });
 
     test('setListPinned toggles the flag and persists', () async {
-      final service = buildService({},
-          customLists: [CustomList(id: '1', name: 'A')]);
+      final service =
+          buildService({}, customLists: [CustomList(id: '1', name: 'A')]);
       await service.setListPinned('1', true);
 
       final lists = await service.getCustomLists();
       expect(lists.single.pinned, isTrue);
     });
+
+    test('setCustomListsOrder reorders lists without changing song order',
+        () async {
+      final service = buildService({}, customLists: [
+        CustomList(
+            id: '1', name: 'Zebra', songIds: ['CC1', 'CC2'], customOrder: true),
+        CustomList(id: '2', name: 'Ana', songIds: ['JJ1']),
+      ]);
+
+      expect(await service.listsUseCustomOrder(), isFalse);
+      await service.setCustomListsOrder(['2', '1']);
+
+      final lists = await service.getCustomLists();
+      expect(lists.map((l) => l.id), ['2', '1']);
+      expect(lists.last.songIds, ['CC1', 'CC2']);
+      expect(lists.last.customOrder, isTrue);
+      expect(await service.listsUseCustomOrder(), isTrue);
+
+      await service.resetCustomListsOrder();
+      expect(await service.listsUseCustomOrder(), isFalse);
+      expect((await service.getCustomLists()).map((l) => l.id), ['2', '1']);
+    });
   });
 
   group('custom list membership', () {
     test('addSongToList appends the song id once', () async {
-      final service = buildService({},
-          customLists: [CustomList(id: '1', name: 'A')]);
+      final service =
+          buildService({}, customLists: [CustomList(id: '1', name: 'A')]);
       final song = summary('CC', 1, 'Alpha');
 
       await service.addSongToList('1', song);
@@ -235,10 +262,7 @@ void main() {
     test('resetListSongOrder returns the list to catalog order', () async {
       final service = buildService({}, customLists: [
         CustomList(
-            id: '1',
-            name: 'A',
-            songIds: ['JJ1', 'CC1'],
-            customOrder: true)
+            id: '1', name: 'A', songIds: ['JJ1', 'CC1'], customOrder: true)
       ]);
       await service.getBookPackage().first;
 

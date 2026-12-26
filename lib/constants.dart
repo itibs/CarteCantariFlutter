@@ -23,6 +23,7 @@ const PREFS_PRIORITIZE_MUSIC_SHEETS = "prioritizeMusicSheets";
 const PREFS_TEXT_SIZE_KEY = "textSize";
 const PREFS_ALLOW_JUBILATE = "allowJubilate";
 const PREFS_ALLOW_COR = "allowCor";
+const PREFS_CUSTOM_LISTS_CUSTOM_ORDER = "customListsCustomOrder";
 const PREFS_UPDATE_VERSION = "updateVersion";
 const PREFS_LAST_SYNC_TIMESTAMP = "lastSyncTimestamp";
 
@@ -45,6 +46,7 @@ const PREFS_ANON_SNAPSHOT_EXISTS = "anonSnapshotExists";
 const PREFS_ANON_APP_THEME = "anonAppTheme";
 const PREFS_ANON_TEXT_SIZE = "anonTextSize";
 const PREFS_ANON_SHOW_KEY_SIGNATURES = "anonShowKeySignatures";
+const PREFS_ANON_CUSTOM_LISTS_CUSTOM_ORDER = "anonCustomListsCustomOrder";
 const PREFS_ANON_ALLOW_JUBILATE = "anonAllowJubilate";
 const PREFS_ANON_ALLOW_COR = "anonAllowCor";
 const PREFS_ANON_FAVORITES = "anonFavorites";

@@ -108,6 +108,128 @@ void main() {
     expect(lists.first.pinned, isTrue);
   });
 
+  testWidgets('custom order mode drags a list from the row itself',
+      (tester) async {
+    final stored = [
+      CustomList(
+          id: '1', name: 'ana', songIds: ['CC1', 'CC2'], customOrder: true),
+      CustomList(id: '2', name: 'Zebra', songIds: const []),
+    ];
+    final customListsRepository = MockCustomListsRepository();
+    when(() => customListsRepository.getLists())
+        .thenAnswer((_) async => stored);
+    when(() => customListsRepository.storeLists(any()))
+        .thenAnswer((_) async {});
+
+    final favoritesRepository = MockFavoritesRepository();
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+
+    final service = BookService(
+      bookRepository: MockBookRepository(),
+      favoritesRepository: favoritesRepository,
+      customListsRepository: customListsRepository,
+    );
+
+    await tester.pumpWidget(BlocProvider(
+      create: (_) => ThemeBloc(),
+      child: MaterialApp(
+        home: CustomListsScreen(
+          songs: <Song>{},
+          bookService: service,
+          setFavorite: (_, __) {},
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    _expectTopToBottom(tester, ['ana', 'Zebra']);
+    expect(find.byIcon(Icons.drag_handle), findsNothing);
+
+    await tester.tap(find.byTooltip('Reordonează'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Gata'), findsOneWidget);
+    expect(find.text('Trage listele pentru a le pune în ordinea dorită.'),
+        findsOneWidget);
+
+    final row = find.text('ana');
+    final gesture = await tester.startGesture(tester.getCenter(row));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 80));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    _expectTopToBottom(tester, ['Zebra', 'ana']);
+    expect(await service.listsUseCustomOrder(), isTrue);
+    final lists = await service.getCustomLists();
+    expect(lists.map((l) => l.name).toList(), ['Zebra', 'ana']);
+    expect(lists.last.songIds, ['CC1', 'CC2']);
+    expect(lists.last.customOrder, isTrue);
+
+    await tester.tap(find.byTooltip('Gata'));
+    await tester.pumpAndSettle();
+    _expectTopToBottom(tester, ['Zebra', 'ana']);
+
+    await tester.tap(find.byTooltip('Ordinea implicită'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Resetează'));
+    await tester.pumpAndSettle();
+    _expectTopToBottom(tester, ['ana', 'Zebra']);
+    expect(await service.listsUseCustomOrder(), isFalse);
+  });
+
+  testWidgets('reorder mode keeps pin and the overflow menu usable',
+      (tester) async {
+    final stored = [
+      CustomList(id: '1', name: 'ana', songIds: const []),
+      CustomList(id: '2', name: 'Zebra', songIds: const []),
+    ];
+    final customListsRepository = MockCustomListsRepository();
+    when(() => customListsRepository.getLists())
+        .thenAnswer((_) async => stored);
+    when(() => customListsRepository.storeLists(any()))
+        .thenAnswer((_) async {});
+
+    final favoritesRepository = MockFavoritesRepository();
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+
+    final service = BookService(
+      bookRepository: MockBookRepository(),
+      favoritesRepository: favoritesRepository,
+      customListsRepository: customListsRepository,
+    );
+
+    await tester.pumpWidget(BlocProvider(
+      create: (_) => ThemeBloc(),
+      child: MaterialApp(
+        home: CustomListsScreen(
+          songs: <Song>{},
+          bookService: service,
+          setFavorite: (_, __) {},
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Reordonează'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Afișează pe ecranul principal').first);
+    await tester.pumpAndSettle();
+    expect((await service.getCustomLists()).first.pinned, isTrue);
+
+    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Redenumește'), findsOneWidget);
+  });
+
   testWidgets('category list keeps the given category order', (tester) async {
     final categories = <String, List<Song>>{
       'Zebra': [
