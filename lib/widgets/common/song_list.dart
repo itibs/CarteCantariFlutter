@@ -174,11 +174,13 @@ class SongList extends StatelessWidget {
       ),
     );
 
-    if (onReorder == null) {
+    if (onReorder == null || index == null) {
       return row;
     }
-    return KeyedSubtree(
+    // In song reorder mode the whole row starts a drag, not only the handle.
+    return ReorderableDragStartListener(
       key: ValueKey(song.id),
+      index: index,
       child: row,
     );
   }
