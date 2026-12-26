@@ -1,5 +1,4 @@
 import 'package:ccc_flutter/constants.dart';
-import 'package:ccc_flutter/helpers.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/widgets/common/app_scrollbar.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +12,7 @@ class CategoryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final categoriesList = categories.keys.toList()..sort(compareRomanianNames);
+    final categoriesList = categories.keys.toList();
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
 

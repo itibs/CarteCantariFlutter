@@ -108,8 +108,7 @@ void main() {
     expect(lists.first.pinned, isTrue);
   });
 
-  testWidgets('category list shows categories alphabetically by name',
-      (tester) async {
+  testWidgets('category list keeps the given category order', (tester) async {
     final categories = <String, List<Song>>{
       'Zebra': [
         song(title: 'Z', tags: ['Zebra'])
@@ -134,11 +133,10 @@ void main() {
       ),
     ));
 
-    _expectTopToBottom(tester, ['ana', 'Ăsta', 'Îngeri', 'Zebra']);
+    _expectTopToBottom(tester, ['Zebra', 'ana', 'Îngeri', 'Ăsta']);
   });
 
-  testWidgets('categories screen shows categories alphabetically by name',
-      (tester) async {
+  testWidgets('categories screen keeps tag discovery order', (tester) async {
     final songs = {
       song(title: 'Unu', number: 1, tags: ['Zebra']),
       song(title: 'Doi', number: 2, tags: ['ana']),
@@ -171,6 +169,6 @@ void main() {
     ));
     await tester.pump();
 
-    _expectTopToBottom(tester, ['ana', 'Ăsta', 'Îngeri', 'Zebra']);
+    _expectTopToBottom(tester, ['Zebra', 'ana', 'Îngeri', 'Ăsta']);
   });
 }
