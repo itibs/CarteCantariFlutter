@@ -183,6 +183,36 @@ void main() {
     expect(visibleTitles(tester), ['Gamma', 'Alpha']);
   });
 
+  testWidgets('reorder mode drags a song from the row itself', (tester) async {
+    await tester.pumpWidget(wrap(CustomListSongsScreen(
+      list: list,
+      songs: {
+        fullSong('CC', 1, 'Alpha'),
+        fullSong('JJ', 1, 'Gamma'),
+      },
+      bookService: service,
+      setFavorite: (_, __) {},
+    )));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Reordonează'));
+    await tester.pumpAndSettle();
+
+    final title = find.text('Alpha');
+    final gesture = await tester.startGesture(tester.getCenter(title));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 48));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(visibleTitles(tester), ['Gamma', 'Alpha']);
+    expect(list.customOrder, isTrue);
+    expect(list.songIds, ['JJ1', 'CC1']);
+  });
+
   testWidgets('custom order is shown again after leaving the list',
       (tester) async {
     await service.setListSongOrder('1', ['JJ1', 'CC1']);
