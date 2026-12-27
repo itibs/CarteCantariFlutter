@@ -40,6 +40,52 @@ void main() {
     });
   });
 
+  group('compareRomanianNames', () {
+    test('sorts case-insensitively', () {
+      expect(compareRomanianNames('ana', 'Barbu'), lessThan(0));
+      expect(compareRomanianNames('Barbu', 'ana'), greaterThan(0));
+      expect(compareRomanianNames('Ana', 'ana'), 0);
+    });
+
+    test('orders Romanian diacritics as distinct letters', () {
+      final names = [
+        'Ânger',
+        'Barbu',
+        'Ăsta',
+        'Ana',
+        'Înger',
+        'Inimă',
+        'Ștefan',
+        'Sara',
+        'Țară',
+        'Tudor'
+      ];
+      names.sort(compareRomanianNames);
+      expect(names, [
+        'Ana',
+        'Ăsta',
+        'Ânger',
+        'Barbu',
+        'Inimă',
+        'Înger',
+        'Sara',
+        'Ștefan',
+        'Tudor',
+        'Țară',
+      ]);
+    });
+
+    test('treats cedilla and comma-below ș/ț as the same letter', () {
+      expect(compareRomanianNames('şcoală', 'școală'), 0);
+      expect(compareRomanianNames('ţară', 'țară'), 0);
+    });
+
+    test('places Ă after A rather than after Z', () {
+      expect(compareRomanianNames('Ăsta', 'Zebra'), lessThan(0));
+      expect('Ăsta'.compareTo('Zebra'), greaterThan(0));
+    });
+  });
+
   group('createRichText', () {
     const baseStyle = TextStyle(fontSize: 12);
     final boldStyle = const TextStyle(fontWeight: FontWeight.bold);
@@ -66,8 +112,7 @@ void main() {
       );
       final children = childrenOf(richText);
 
-      final boldSpans =
-          children.where((s) => s.style == boldStyle).toList();
+      final boldSpans = children.where((s) => s.style == boldStyle).toList();
       expect(boldSpans.length, 1);
       expect(boldSpans.first.text, 'WORLD');
 

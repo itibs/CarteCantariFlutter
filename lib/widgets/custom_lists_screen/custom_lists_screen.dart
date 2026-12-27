@@ -1,4 +1,5 @@
 import 'package:ccc_flutter/blocs/theme/theme_bloc.dart';
+import 'package:ccc_flutter/helpers.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
@@ -194,6 +195,12 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
   @override
   Widget build(BuildContext context) {
     final lists = _lists;
+    // Display a copy sorted by name. [_lists] is the live stored collection,
+    // so sorting it in place would rewrite saved list order.
+    final displayedLists = lists == null
+        ? null
+        : (List<CustomList>.of(lists)
+          ..sort((a, b) => compareRomanianNames(a.name, b.name)));
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
 
@@ -222,9 +229,9 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
         left: landscape,
         right: landscape,
         bottom: true,
-        child: lists == null
+        child: displayedLists == null
             ? Center(child: CircularProgressIndicator())
-            : lists.isEmpty
+            : displayedLists.isEmpty
                 ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(30),
@@ -258,7 +265,7 @@ class _CustomListsScreenState extends State<CustomListsScreen> {
                           ),
                         ),
                       ),
-                      ...lists.map(_buildListTile),
+                      ...displayedLists.map(_buildListTile),
                     ],
                   ),
       ),
