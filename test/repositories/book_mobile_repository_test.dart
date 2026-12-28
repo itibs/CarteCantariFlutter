@@ -17,6 +17,8 @@ Song makeSong(
   int number, {
   String title = 'Song',
   String text = 'text',
+  List<String>? playDates,
+  String? lastSung,
 }) {
   return Song(
     bookId: bookId,
@@ -25,6 +27,8 @@ Song makeSong(
     text: text,
     searchableTitle: '$bookId $number $title'.toLowerCase(),
     searchableText: text.toLowerCase(),
+    playDates: playDates,
+    lastSung: lastSung,
   );
 }
 
@@ -117,6 +121,56 @@ void main() {
       final storedBooks = await fileRepository.fetchBooksFromFile();
       expect(storedBooks.single.songSummaries.map((s) => s.title),
           containsAll(['Unu Nou', 'Doi']));
+    });
+
+    test('keeps play dates on the merged summary and in the saved books file',
+        () async {
+      final song1 = makeSong('CC', 1,
+          title: 'Unu', playDates: ['2026-07-30'], lastSung: '2026-07-30');
+      final song2 = makeSong('CC', 2,
+          title: 'Doi', playDates: ['2026-12-13'], lastSung: '2026-12-13');
+      await seedLocal([
+        makeBook('CC', 'Carte', [song1, song2])
+      ], {
+        song1,
+        song2
+      });
+
+      final modifiedSong1 = makeSong('CC', 1,
+          title: 'Unu',
+          playDates: ['2026-07-30', '2026-12-27'],
+          lastSung: '2026-12-27');
+      when(() => serverRepository.fetchBooksFromServer(
+              modifiedSince: any(named: 'modifiedSince')))
+          .thenAnswer((_) async => [
+                makeBook('CC', 'Carte', [modifiedSong1])
+              ]);
+      when(() => serverRepository.fetchBookSongsFromServer('CC',
+              modifiedSince: any(named: 'modifiedSince')))
+          .thenAnswer(
+              (_) async => fetched([modifiedSong1], maxLastModified: 5000));
+
+      final packages =
+          await buildRepository().syncModifiedFromServer(1000).toList();
+
+      expect(packages, hasLength(1));
+      final summaries = packages.single.books.single.songSummaries;
+      final updated = summaries.firstWhere((s) => s.number == 1);
+      expect(updated.playDates, ['2026-07-30', '2026-12-27']);
+      expect(updated.lastSung, '2026-12-27');
+      final untouched = summaries.firstWhere((s) => s.number == 2);
+      expect(untouched.playDates, ['2026-12-13']);
+      expect(untouched.lastSung, '2026-12-13');
+
+      final storedBooks = await fileRepository.fetchBooksFromFile();
+      final storedUpdated =
+          storedBooks.single.songSummaries.firstWhere((s) => s.number == 1);
+      expect(storedUpdated.playDates, ['2026-07-30', '2026-12-27']);
+      expect(storedUpdated.lastSung, '2026-12-27');
+      final storedUntouched =
+          storedBooks.single.songSummaries.firstWhere((s) => s.number == 2);
+      expect(storedUntouched.playDates, ['2026-12-13']);
+      expect(storedUntouched.lastSung, '2026-12-13');
     });
 
     test('adds newly created songs', () async {
