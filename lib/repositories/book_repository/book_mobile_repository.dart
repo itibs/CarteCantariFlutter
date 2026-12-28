@@ -226,6 +226,8 @@ class BookMobileRepository implements IBookRepository {
         pitch: song.pitch,
         tags: song.tags,
         searchableTitle: song.searchableTitle,
+        playDates: song.playDates,
+        lastSung: song.lastSung,
       );
 
   Future<void> _saveSyncCheckpoint(int checkpoint) async {
