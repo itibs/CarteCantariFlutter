@@ -1,3 +1,4 @@
+import 'package:ccc_flutter/helpers.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/services/book_service.dart';
@@ -92,6 +93,12 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
   @override
   Widget build(BuildContext context) {
     final lists = _lists;
+    // Display a copy sorted by name. [_lists] is the live stored collection,
+    // so sorting it in place would rewrite saved list order.
+    final displayedLists = lists == null
+        ? null
+        : (List<CustomList>.of(lists)
+          ..sort((a, b) => compareRomanianNames(a.name, b.name)));
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
 
     return SafeArea(
@@ -134,12 +141,12 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
               ),
               onTap: _configureLists,
             ),
-            if (lists == null)
+            if (displayedLists == null)
               Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else if (lists.isEmpty)
+            else if (displayedLists.isEmpty)
               Padding(
                 padding: EdgeInsets.fromLTRB(20, 5, 20, 20),
                 child: Text(
@@ -156,7 +163,7 @@ class _SaveToListSheetState extends State<SaveToListSheet> {
                   builder: (context, controller) => ListView(
                     controller: controller,
                     shrinkWrap: true,
-                    children: lists
+                    children: displayedLists
                         .map((list) => CheckboxListTile(
                               dense: true,
                               visualDensity: VisualDensity.compact,

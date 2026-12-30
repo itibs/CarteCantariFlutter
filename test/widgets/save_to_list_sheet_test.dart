@@ -83,6 +83,60 @@ void main() {
 
   Future<void> Function() noopConfigure() => () async {};
 
+  testWidgets('sheet shows lists alphabetically by Romanian name',
+      (tester) async {
+    final stored = [
+      CustomList(
+        id: '1',
+        name: 'Zebra',
+        songIds: ['CC1', 'CC2'],
+        pinned: true,
+        customOrder: true,
+      ),
+      CustomList(id: '2', name: 'ana', songIds: ['CC3']),
+      CustomList(id: '3', name: 'Îngeri', songIds: const []),
+      CustomList(id: '4', name: 'Ăsta', songIds: const [], pinned: true),
+    ];
+    final customListsRepository = MockCustomListsRepository();
+    when(() => customListsRepository.getLists())
+        .thenAnswer((_) async => stored);
+    when(() => customListsRepository.storeLists(any()))
+        .thenAnswer((_) async {});
+
+    final favoritesRepository = MockFavoritesRepository();
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+
+    final namedService = BookService(
+      bookRepository: MockBookRepository(),
+      favoritesRepository: favoritesRepository,
+      customListsRepository: customListsRepository,
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 1, 'Alpha'),
+          bookService: namedService,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('ana'), lessThan(top('Ăsta')));
+    expect(top('Ăsta'), lessThan(top('Îngeri')));
+    expect(top('Îngeri'), lessThan(top('Zebra')));
+
+    final lists = await namedService.getCustomLists();
+    expect(lists.map((list) => list.name).toList(),
+        ['Zebra', 'ana', 'Îngeri', 'Ăsta']);
+    expect(lists.first.songIds, ['CC1', 'CC2']);
+    expect(lists.first.customOrder, isTrue);
+    expect(lists.first.pinned, isTrue);
+  });
+
   testWidgets('rows show the song count and not the songs themselves',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
