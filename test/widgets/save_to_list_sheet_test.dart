@@ -1,17 +1,25 @@
+import 'package:ccc_flutter/blocs/auth/auth_cubit.dart';
+import 'package:ccc_flutter/blocs/settings/allow_cor_music_sheets/allow_cor_music_sheets.dart';
+import 'package:ccc_flutter/blocs/settings/allow_jubilate_music_sheets/allow_jubilate_music_sheets.dart';
+import 'package:ccc_flutter/blocs/settings/show_key_signatures/show_key_signatures.dart';
 import 'package:ccc_flutter/blocs/settings/show_play_history/show_play_history.dart';
 import 'package:ccc_flutter/blocs/theme/theme_bloc.dart';
+import 'package:ccc_flutter/constants.dart';
 import 'package:ccc_flutter/models/book.dart';
 import 'package:ccc_flutter/models/book_package.dart';
 import 'package:ccc_flutter/models/custom_list.dart';
 import 'package:ccc_flutter/models/song.dart';
 import 'package:ccc_flutter/models/song_summary.dart';
+import 'package:ccc_flutter/repositories/custom_lists_repository/custom_lists_repository.dart';
 import 'package:ccc_flutter/services/book_service.dart';
+import 'package:ccc_flutter/services/sync_service.dart';
 import 'package:ccc_flutter/widgets/custom_lists_screen/custom_lists_screen.dart';
 import 'package:ccc_flutter/widgets/song_screen/save_to_list_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/mocks.dart';
 
@@ -21,6 +29,42 @@ SongSummary summary(String book, int number, String title) => SongSummary(
       number: number,
       searchableTitle: '',
     );
+
+CustomList copyList(CustomList list) => CustomList(
+      id: list.id,
+      name: list.name,
+      songIds: List<String>.of(list.songIds),
+      pinned: list.pinned,
+      customOrder: list.customOrder,
+    );
+
+class MemoryCustomListsRepository implements ICustomListsRepository {
+  List<CustomList> stored;
+
+  MemoryCustomListsRepository(List<CustomList> lists)
+      : stored = lists.map(copyList).toList();
+
+  @override
+  Future<List<CustomList>> getLists() async => stored.map(copyList).toList();
+
+  @override
+  Future<void> storeLists(List<CustomList> lists) async {
+    stored = lists.map(copyList).toList();
+  }
+}
+
+BookService serviceWithLists(ICustomListsRepository customListsRepository) {
+  final favoritesRepository = MockFavoritesRepository();
+  when(() => favoritesRepository.getFavorites())
+      .thenAnswer((_) async => <String>{});
+  when(() => favoritesRepository.storeFavorites(any()))
+      .thenAnswer((_) async {});
+  return BookService(
+    bookRepository: MockBookRepository(),
+    favoritesRepository: favoritesRepository,
+    customListsRepository: customListsRepository,
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -178,6 +222,159 @@ void main() {
       lists.firstWhere((list) => list.id == '2').songIds,
       ['JJ1', 'CC9'],
     );
+  });
+
+  testWidgets('checkbox add updates the count and is stored across reload',
+      (tester) async {
+    final repository = MemoryCustomListsRepository([
+      CustomList(id: '2', name: 'Repetiție', songIds: ['JJ1']),
+    ]);
+    final liveService = serviceWithLists(repository);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 9, 'Delta'),
+          bookService: liveService,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 cântare'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+
+    expect(find.text('2 cântări'), findsOneWidget);
+    expect(find.text('1 cântare'), findsNothing);
+
+    await tester.pumpAndSettle();
+
+    expect(repository.stored.single.songIds, ['JJ1', 'CC9']);
+
+    final reloaded = serviceWithLists(repository);
+    final lists = await reloaded.getCustomLists();
+    expect(lists.single.songIds, ['JJ1', 'CC9']);
+    expect(
+      await reloaded.getListIdsContaining(summary('CC', 9, 'Delta')),
+      {'2'},
+    );
+  });
+
+  testWidgets('checkbox remove is stored across reload', (tester) async {
+    final repository = MemoryCustomListsRepository([
+      CustomList(id: '1', name: 'Program duminică', songIds: ['CC1', 'CC2']),
+    ]);
+    final liveService = serviceWithLists(repository);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 1, 'Alpha'),
+          bookService: liveService,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+
+    expect(repository.stored.single.songIds, ['CC2']);
+
+    final reloaded = serviceWithLists(repository);
+    expect(
+      (await reloaded.getCustomLists()).single.songIds,
+      ['CC2'],
+    );
+  });
+
+  testWidgets('creating a list from the sheet stores the song', (tester) async {
+    final repository = MemoryCustomListsRepository([]);
+    final liveService = serviceWithLists(repository);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 9, 'Delta'),
+          bookService: liveService,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Listă nouă'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Seara');
+    await tester.tap(find.text('Salvează'));
+    await tester.pumpAndSettle();
+
+    expect(repository.stored, hasLength(1));
+    expect(repository.stored.single.name, 'Seara');
+    expect(repository.stored.single.songIds, ['CC9']);
+
+    final reloaded = serviceWithLists(repository);
+    expect(
+      (await reloaded.getCustomLists()).single.songIds,
+      ['CC9'],
+    );
+  });
+
+  testWidgets('checkbox add marks signed-in sync dirty', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      PREFS_AUTH_SIGNED_IN: true,
+    });
+    final authCubit = AuthCubit();
+    await authCubit.load();
+    final repository = MemoryCustomListsRepository([
+      CustomList(id: '2', name: 'Repetiție', songIds: ['JJ1']),
+    ]);
+    final favoritesRepository = MockFavoritesRepository();
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+    when(() => favoritesRepository.storeFavorites(any()))
+        .thenAnswer((_) async {});
+    final syncService = SyncService(
+      authCubit: authCubit,
+      themeBloc: ThemeBloc(),
+      showKeySignaturesCubit: ShowKeySignaturesCubit(),
+      allowJubilateCubit: AllowJubilateMusicSheetsCubit(),
+      allowCorCubit: AllowCorMusicSheetsCubit(),
+      favoritesRepository: favoritesRepository,
+      customListsRepository: repository,
+    );
+    SyncService.instance = syncService;
+    addTearDown(() {
+      SyncService.instance = null;
+      authCubit.close();
+    });
+
+    final liveService = serviceWithLists(repository);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SaveToListSheet(
+          song: summary('CC', 9, 'Delta'),
+          bookService: liveService,
+          onConfigureLists: noopConfigure(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PREFS_SYNC_DIRTY), isTrue);
+    expect(repository.stored.single.songIds, ['JJ1', 'CC9']);
   });
 
   testWidgets('configure lists calls through to the lists screen',
