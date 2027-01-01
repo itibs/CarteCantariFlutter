@@ -218,6 +218,20 @@ void main() {
       expect(lists.single.songIds, ['CC1']);
     });
 
+    test('addSongToList persists even when the song id is already in memory',
+        () async {
+      final service = buildService({},
+          customLists: [CustomList(id: '1', name: 'A', songIds: ['CC1'])]);
+      final song = summary('CC', 1, 'Alpha');
+
+      await service.addSongToList('1', song);
+
+      final stored = verify(() => customListsRepository.storeLists(captureAny()))
+          .captured
+          .single as List<CustomList>;
+      expect(stored.single.songIds, ['CC1']);
+    });
+
     test('setListSongOrder stores the custom order and persists', () async {
       final service = buildService({}, customLists: [
         CustomList(id: '1', name: 'A', songIds: ['CC1', 'JJ1'])

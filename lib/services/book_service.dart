@@ -179,10 +179,14 @@ class BookService {
   Future<void> addSongToList(String listId, SongSummary song) async {
     await _ensureCustomListsLoaded();
     final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty || list.first.songIds.contains(song.id)) {
+    if (list.isEmpty) {
       return;
     }
-    list.first.songIds.add(song.id);
+    // SaveToListSheet updates the live CustomList first so the subtitle
+    // count changes immediately. Persist even when the id is already there.
+    if (!list.first.songIds.contains(song.id)) {
+      list.first.songIds.add(song.id);
+    }
     await _persistCustomLists();
   }
 

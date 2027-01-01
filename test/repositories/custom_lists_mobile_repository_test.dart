@@ -1,8 +1,13 @@
 import 'dart:io';
 
 import 'package:ccc_flutter/models/custom_list.dart';
+import 'package:ccc_flutter/models/song_summary.dart';
 import 'package:ccc_flutter/repositories/custom_lists_repository/custom_lists_mobile_repository.dart';
+import 'package:ccc_flutter/services/book_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/mocks.dart';
 
 void main() {
   late Directory tempDir;
@@ -62,5 +67,36 @@ void main() {
     await buildRepo().storeLists([CustomList(id: '1', name: 'A')]);
     final file = File('${tempDir.path}/$CUSTOM_LISTS_FILE');
     expect(await file.exists(), isTrue);
+  });
+
+  test('sheet-style add is still on disk after a new repository load', () async {
+    final writer = buildRepo();
+    await writer.storeLists([
+      CustomList(id: '2', name: 'Repetiție', songIds: ['JJ1']),
+    ]);
+
+    final favoritesRepository = MockFavoritesRepository();
+    when(() => favoritesRepository.getFavorites())
+        .thenAnswer((_) async => <String>{});
+    final service = BookService(
+      bookRepository: MockBookRepository(),
+      favoritesRepository: favoritesRepository,
+      customListsRepository: writer,
+    );
+    final lists = await service.getCustomLists();
+    // SaveToListSheet updates the live list before addSongToList.
+    lists.single.songIds.add('CC9');
+    await service.addSongToList(
+      '2',
+      SongSummary(
+        bookId: 'CC',
+        title: 'Delta',
+        number: 9,
+        searchableTitle: '',
+      ),
+    );
+
+    final restored = await buildRepo().getLists();
+    expect(restored.single.songIds, ['JJ1', 'CC9']);
   });
 }
