@@ -152,11 +152,13 @@ class BookService {
 
   Future<void> renameList(String listId, String name) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
-    list.first.name = name;
+    final list = matchingLists.first;
+    list.name = name;
     await _persistCustomLists();
   }
 
@@ -168,60 +170,70 @@ class BookService {
 
   Future<void> setListPinned(String listId, bool pinned) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
-    list.first.pinned = pinned;
+    final list = matchingLists.first;
+    list.pinned = pinned;
     await _persistCustomLists();
   }
 
   Future<void> addSongToList(String listId, SongSummary song) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
+    final list = matchingLists.first;
     // SaveToListSheet updates the live CustomList first so the subtitle
     // count changes immediately. Persist even when the id is already there.
-    if (!list.first.songIds.contains(song.id)) {
-      list.first.songIds.add(song.id);
+    if (!list.songIds.contains(song.id)) {
+      list.songIds.add(song.id);
     }
     await _persistCustomLists();
   }
 
   Future<void> removeSongFromList(String listId, SongSummary song) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
-    list.first.songIds.remove(song.id);
+    final list = matchingLists.first;
+    list.songIds.remove(song.id);
     await _persistCustomLists();
   }
 
   /// Turns on a user-chosen order and stores [songIds] as that order.
   Future<void> setListSongOrder(String listId, List<String> songIds) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
-    list.first.songIds
+    final list = matchingLists.first;
+    list.songIds
       ..clear()
       ..addAll(songIds);
-    list.first.customOrder = true;
+    list.customOrder = true;
     await _persistCustomLists();
   }
 
   /// Returns the list to catalog order. A later reorder saves a new custom order.
   Future<void> resetListSongOrder(String listId) async {
     await _ensureCustomListsLoaded();
-    final list = _customLists!.where((l) => l.id == listId).toList();
-    if (list.isEmpty) {
+    final matchingLists =
+        _customLists!.where((customList) => customList.id == listId).toList();
+    if (matchingLists.isEmpty) {
       return;
     }
-    list.first.customOrder = false;
+    final list = matchingLists.first;
+    list.customOrder = false;
     await _persistCustomLists();
   }
 
